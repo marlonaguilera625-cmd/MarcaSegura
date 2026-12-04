@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.SupervisorPage" x:DataType="vm:SupervisorModel"
+             Title="Supervisión">
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
+            <Label Text="Supervisión" Style="{StaticResource Heading}" />
+            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
+            <Label Text="{Binding Greeting}" Style="{StaticResource Section}" />
+            <Button Text="Administrar sitios" Command="{Binding SitesCommand}"  />
+            <Button Text="Consultar equipo" Command="{Binding TeamCommand}"  />
+            <Button Text="Registro de personas" Command="{Binding PersonasCommand}" Style="{StaticResource SecondaryButton}" />
+            <Button Text="Cerrar sesión" Command="{Binding SignOutCommand}" Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'MarcaSegura.Mobile.Tests'">
+    <Compile Include="$(MSBuildThisFileDirectory)PersonasTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)../Models/PersonaLocal.cs" />
+  </ItemGroup>
+</Project>

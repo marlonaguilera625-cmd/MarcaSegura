@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.ConfirmationPage" x:DataType="vm:ConfirmationModel"
+             Title="Selfie y confirmación" views:ScreenLifecycle.Load="{Binding LocateCommand}">
+    <ContentPage.Behaviors>
+        <views:ScreenLifecycle />
+    </ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
+            <Label Text="{Binding Title}" Style="{StaticResource Heading}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Image Source="{Binding Preview}" IsVisible="{Binding HasPhoto}" HeightRequest="200" Aspect="AspectFit" />
+                    <Button Text="Tomar selfie" Command="{Binding PhotoCommand}" />
+                    <Label Text="{Binding PositionText}" />
+                    <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
+                           Style="{StaticResource SecondaryText}" />
+                    <Button Text="Actualizar ubicación" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
+                    <Label Text="Observación" Style="{StaticResource Section}" />
+                    <Editor Text="{Binding Observation}" Placeholder="Obligatoria si estás fuera de la geocerca"
+                            MaxLength="300" AutoSize="TextChanges" MinimumHeightRequest="65" />
+                </VerticalStackLayout>
+            </Border>
+            <Button Text="Confirmar marcación" Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasPhoto}" />
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
+            <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
+                    Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

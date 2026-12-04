@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.HistoryPage" x:DataType="vm:HistoryModel"
+             Title="Mi historial" views:ScreenLifecycle.Load="{Binding LoadCommand}">
+    <ContentPage.Behaviors>
+        <views:ScreenLifecycle />
+    </ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
+            <Label Text="Mi historial" Style="{StaticResource Heading}" />
+            <Label Text="{Binding Week}" Style="{StaticResource Section}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Text="Anterior" Command="{Binding PreviousCommand}" Style="{StaticResource SecondaryButton}" />
+                <Button Grid.Column="1" Text="Siguiente" Command="{Binding NextCommand}" IsEnabled="{Binding CanGoForward}"
+                        Style="{StaticResource SecondaryButton}" />
+            </Grid>
+            <Button Text="Actualizar historial" Command="{Binding LoadCommand}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="No hay marcaciones en esta semana." IsVisible="{Binding IsEmpty}" />
+            <Image Source="{Binding Selfie}" MaximumHeightRequest="240" Aspect="AspectFit" />
+            <VerticalStackLayout Spacing="12" BindableLayout.ItemsSource="{Binding Days}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:HistoryDay">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="{Binding Title}" Style="{StaticResource Section}" />
+                                <VerticalStackLayout Spacing="14" BindableLayout.ItemsSource="{Binding Items}">
+                                    <BindableLayout.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:HistoryItem">
+                                            <VerticalStackLayout Spacing="4">
+                                                <Label Text="{Binding Title}" FontAttributes="Bold" />
+                                                <Label Text="{Binding Status}" Style="{StaticResource SecondaryText}" />
+                                                <Label Text="{Binding Mark.Observacion}" Style="{StaticResource SecondaryText}" />
+                                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                                    <Button Text="Ver mapa" Style="{StaticResource SecondaryButton}"
+                                                            Command="{Binding MapCommand, Source={RelativeSource AncestorType={x:Type vm:HistoryModel}}, x:DataType=vm:HistoryModel}"
+                                                            CommandParameter="{Binding .}" />
+                                                    <Button Grid.Column="1" Text="Ver selfie" Style="{StaticResource SecondaryButton}"
+                                                            Command="{Binding PhotoCommand, Source={RelativeSource AncestorType={x:Type vm:HistoryModel}}, x:DataType=vm:HistoryModel}"
+                                                            CommandParameter="{Binding .}" />
+                                                </Grid>
+                                            </VerticalStackLayout>
+                                        </DataTemplate>
+                                    </BindableLayout.ItemTemplate>
+                                </VerticalStackLayout>
+                            </VerticalStackLayout>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
+            <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
+                    Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

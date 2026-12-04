@@ -1,0 +1,138 @@
+@baseUrl = https://localhost:7297
+# Define demoPassword in the private HTTP client environment.
+
+# @name loginSupervisor
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nombreUsuario": "supervisor",
+  "password": "{{demoPassword}}"
+}
+
+###
+
+# @name loginEmpleado
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "nombreUsuario": "empleado1",
+  "password": "{{demoPassword}}"
+}
+
+###
+
+# @name perfilEmpleado
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+
+###
+
+GET {{baseUrl}}/api/sitios
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+
+###
+
+# @name crearSitio
+POST {{baseUrl}}/api/sitios
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombre": "Centro de demostración",
+  "direccion": "San Pedro Sula",
+  "latitud": 15.507,
+  "longitud": -88.028,
+  "radioMetros": 120,
+  "horaEntrada": "08:00:00",
+  "horaSalida": "17:00:00",
+  "toleranciaMin": 10
+}
+
+###
+
+GET {{baseUrl}}/api/sitios/{{crearSitio.response.body.$.id}}
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+
+###
+
+GET {{baseUrl}}/api/marcaciones/mias?desde=2026-11-01&hasta=2026-11-30
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+
+###
+
+# Usa un GUID nuevo por marca y reenvía el mismo GUID al reintentar.
+# @name entrada
+POST {{baseUrl}}/api/marcaciones
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "id": "f2332e13-0d12-4a88-be63-74b724be02d8",
+  "sitioId": {{perfilEmpleado.response.body.$.sitioAsignado.id}},
+  "tipo": "Entrada",
+  "fechaHoraDispositivo": "{{$datetime iso8601}}",
+  "latitud": {{perfilEmpleado.response.body.$.sitioAsignado.latitud}},
+  "longitud": {{perfilEmpleado.response.body.$.sitioAsignado.longitud}},
+  "precisionMetros": 20,
+  "selfieBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=",
+  "isFromMockProvider": false
+}
+
+###
+
+POST {{baseUrl}}/api/marcaciones
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "id": "280355aa-179c-4cbd-8029-94bb932fb66b",
+  "sitioId": {{perfilEmpleado.response.body.$.sitioAsignado.id}},
+  "tipo": "Salida",
+  "fechaHoraDispositivo": "{{$datetime iso8601}}",
+  "latitud": {{perfilEmpleado.response.body.$.sitioAsignado.latitud}},
+  "longitud": {{perfilEmpleado.response.body.$.sitioAsignado.longitud}},
+  "precisionMetros": 20,
+  "selfieBase64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=",
+  "isFromMockProvider": false
+}
+
+###
+
+GET {{baseUrl}}/api/marcaciones/{{entrada.response.body.$.id}}
+Authorization: Bearer {{loginEmpleado.response.body.$.token}}
+
+###
+
+GET {{baseUrl}}/api/sitios?incluirInactivos=true
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}
+
+###
+
+# Actualiza únicamente el sitio de demostración creado en esta sesión.
+PUT {{baseUrl}}/api/sitios/{{crearSitio.response.body.$.id}}
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}
+Content-Type: application/json
+
+{
+  "nombre": "Centro de demostración",
+  "direccion": "San Pedro Sula",
+  "latitud": 15.507,
+  "longitud": -88.028,
+  "radioMetros": 150,
+  "horaEntrada": "08:00:00",
+  "horaSalida": "17:00:00",
+  "toleranciaMin": 10,
+  "activo": true
+}
+
+###
+
+GET {{baseUrl}}/api/marcaciones?sitioId={{perfilEmpleado.response.body.$.sitioAsignado.id}}&empleadoId={{perfilEmpleado.response.body.$.id}}&fecha=2026-11-20&page=1&pageSize=20
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}
+
+###
+
+GET {{baseUrl}}/api/reportes/asistencia?desde=2026-11-01&hasta=2026-11-30
+Authorization: Bearer {{loginSupervisor.response.body.$.token}}

@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Asistencia.Api/Asistencia.Api.csproj" />
+  <Project Path="Asistencia.Application/Asistencia.Application.csproj" />
+  <Project Path="Asistencia.Domain/Asistencia.Domain.csproj" />
+  <Project Path="Asistencia.Infrastructure/Asistencia.Infrastructure.csproj" />
+  <Project Path="Asistencia.Tests/Asistencia.Tests.csproj" />
+</Solution>

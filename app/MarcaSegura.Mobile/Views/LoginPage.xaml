@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.LoginPage" x:DataType="vm:LoginModel"
+             Title="Marca Segura" views:ScreenLifecycle.Load="{Binding RestoreCommand}" Shell.NavBarIsVisible="False">
+    <ContentPage.Behaviors>
+        <views:ScreenLifecycle />
+    </ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
+            <Label Text="Marca Segura" Style="{StaticResource Heading}" />
+            <Label Text="Control de asistencia" Style="{StaticResource SecondaryText}" />
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Iniciar sesión" Style="{StaticResource Section}" />
+                    <Label Text="Usuario" />
+                    <Entry Text="{Binding User}" Placeholder="Usuario" MaxLength="100"
+                           IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next" />
+                    <Label Text="Contraseña" />
+                    <Entry Text="{Binding Password}" Placeholder="Contraseña" IsPassword="{Binding HidePassword}"
+                           MaxLength="1024" ReturnType="Go" ReturnCommand="{Binding SignInCommand}" />
+                    <Button Text="Mostrar u ocultar contraseña" Command="{Binding TogglePasswordCommand}"
+                            Style="{StaticResource SecondaryButton}" />
+                    <Button Text="Iniciar sesión" Command="{Binding SignInCommand}" />
+                </VerticalStackLayout>
+            </Border>
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
+            <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
+                    Style="{StaticResource SecondaryButton}" />
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

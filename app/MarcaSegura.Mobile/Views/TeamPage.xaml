@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.TeamPage" x:DataType="vm:TeamModel"
+             Title="Equipo" views:ScreenLifecycle.Load="{Binding LoadCommand}">
+    <ContentPage.Behaviors><views:ScreenLifecycle /></ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
+            <Label Text="Equipo" Style="{StaticResource Heading}" />
+            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
+            <Label Text="Sitio" />
+            <Picker ItemsSource="{Binding Sites}" SelectedItem="{Binding SelectedSite}" Title="Seleccionar sitio">
+                <Picker.ItemDisplayBinding><Binding Path="Name" x:DataType="vm:TeamSite" /></Picker.ItemDisplayBinding>
+            </Picker>
+            <Label Text="Fecha en Honduras" />
+            <DatePicker Date="{Binding Date}" />
+            <Button Text="Consultar marcaciones" Command="{Binding LoadCommand}"  />
+            <Button Text="Reporte de asistencia" Command="{Binding ReportCommand}" Style="{StaticResource SecondaryButton}" />
+            <Border IsVisible="{Binding ShowSelfie}" Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
+                <Label Text="{Binding SelfieTitle}" Style="{StaticResource Section}" />
+                <Image Source="{Binding Selfie}" HeightRequest="240" Aspect="AspectFit" />
+                <Button Text="Cerrar selfie" Command="{Binding ClosePhotoCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout></Border>
+            <Label Text="No hay marcaciones para los filtros seleccionados." IsVisible="{Binding Empty}" />
+            <Label Text="{Binding PageLabel}" Style="{StaticResource SecondaryText}" />
+            <VerticalStackLayout Spacing="10" IsVisible="{Binding ShowList}" BindableLayout.ItemsSource="{Binding Marks}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TeamMark">
+                        <Border Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Title}" Style="{StaticResource Section}" />
+                            <Label Text="{Binding Summary}" />
+                            <Label Text="{Binding Zone}" />
+                            <Label Text="{Binding Item.Marca.Observacion}" Style="{StaticResource SecondaryText}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                <Button Text="Ver selfie" Command="{Binding PhotoCommand, Source={RelativeSource AncestorType={x:Type vm:TeamModel}}, x:DataType=vm:TeamModel}" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}" />
+                                <Button Grid.Column="1" Text="Ver en mapa" Command="{Binding MapCommand, Source={RelativeSource AncestorType={x:Type vm:TeamModel}}, x:DataType=vm:TeamModel}" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}" />
+                            </Grid>
+                        </VerticalStackLayout></Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding ShowList}">
+                <Button Text="Anterior" Command="{Binding PreviousCommand}" IsEnabled="{Binding CanGoBack}" Style="{StaticResource SecondaryButton}" />
+                <Button Text="Siguiente" Command="{Binding NextCommand}" Grid.Column="1" IsEnabled="{Binding CanGoForward}" Style="{StaticResource SecondaryButton}" />
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

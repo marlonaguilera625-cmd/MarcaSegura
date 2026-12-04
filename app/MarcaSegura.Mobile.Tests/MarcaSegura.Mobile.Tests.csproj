@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Maui.Controls.Core" Version="10.0.110" />
+    <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+    <ProjectReference Include="../../api/Asistencia.Application/Asistencia.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../MarcaSegura.Mobile/Services/*.cs" Link="Services/%(Filename)%(Extension)" />
+    <Compile Include="../MarcaSegura.Mobile/ViewModels/ScreenModel.cs;../MarcaSegura.Mobile/ViewModels/LoginModel.cs;../MarcaSegura.Mobile/ViewModels/HomeModel.cs"
+             Link="ViewModels/%(Filename)%(Extension)" />
+    <Compile Include="../MarcaSegura.Mobile/ViewModels/SupervisorModel.cs;../MarcaSegura.Mobile/ViewModels/SitesModel.cs;../MarcaSegura.Mobile/ViewModels/TeamModel.cs;../MarcaSegura.Mobile/ViewModels/ReportModel.cs"
+             Link="ViewModels/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../MarcaSegura.Mobile/Views/ReportPage.xaml" LogicalName="ReportPage.xaml" />
+    <Using Include="Microsoft.Maui.ApplicationModel" />
+    <Using Include="Microsoft.Maui.Controls" />
+    <Using Include="Microsoft.Maui.Devices.Sensors" />
+    <Using Include="Microsoft.Maui.Media" />
+    <Using Include="Microsoft.Maui.Networking" />
+    <Using Include="Microsoft.Maui.Storage" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

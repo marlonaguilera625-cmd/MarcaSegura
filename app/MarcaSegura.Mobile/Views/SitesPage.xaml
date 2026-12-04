@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:dto="clr-namespace:Asistencia.Application;assembly=Asistencia.Application"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.SitesPage" x:DataType="vm:SitesModel"
+             Title="Sitios" views:ScreenLifecycle.Load="{Binding LoadCommand}">
+    <ContentPage.Behaviors><views:ScreenLifecycle /></ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
+            <Label Text="Sitios" Style="{StaticResource Heading}" />
+            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
+            <Button Text="Nuevo sitio" Command="{Binding NewCommand}"  />
+            <Border IsVisible="{Binding Editing}" Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
+                <Label Text="{Binding FormTitle}" Style="{StaticResource Section}" />
+                <Label Text="Nombre" /><Entry Text="{Binding SiteName}" MaxLength="100" Placeholder="Nombre del sitio" />
+                <Label Text="Dirección" /><Entry Text="{Binding Address}" MaxLength="250" Placeholder="Dirección del sitio" />
+                <Label Text="Latitud" /><Entry Text="{Binding Latitude}" Keyboard="Numeric" Placeholder="Latitud del centro" />
+                <Label Text="Longitud" /><Entry Text="{Binding Longitude}" Keyboard="Numeric" Placeholder="Longitud del centro" />
+                <Button Text="Usar ubicación actual" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
+                <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}" Style="{StaticResource SecondaryButton}" />
+                <Label Text="{Binding Radius, StringFormat='Radio: {0:F0} m'}" />
+                <Slider Minimum="50" Maximum="500" Value="{Binding Radius}" SemanticProperties.Description="Radio de la geocerca en metros" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <VerticalStackLayout><Label Text="Hora de entrada" /><TimePicker Time="{Binding Start}" /></VerticalStackLayout>
+                    <VerticalStackLayout Grid.Column="1"><Label Text="Hora de salida" /><TimePicker Time="{Binding End}" /></VerticalStackLayout>
+                </Grid>
+                <Label Text="Tolerancia en minutos" /><Entry Text="{Binding Tolerance}" Keyboard="Numeric" MaxLength="2" />
+                <HorizontalStackLayout IsVisible="{Binding Existing}" Spacing="10"><Label Text="Sitio activo" VerticalOptions="Center" />
+                    <Switch IsToggled="{Binding ActiveSite}" SemanticProperties.Description="Sitio activo" />
+                </HorizontalStackLayout>
+                <Button Text="Guardar sitio" Command="{Binding SaveCommand}"  />
+                <Button Text="Cancelar" Command="{Binding CancelCommand}" Style="{StaticResource SecondaryButton}" />
+            </VerticalStackLayout></Border>
+            <Button Text="Actualizar lista" Command="{Binding LoadCommand}" Style="{StaticResource SecondaryButton}" />
+            <Label Text="No hay sitios registrados." IsVisible="{Binding Empty}" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Sites}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="dto:SitioResponse">
+                        <Border Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Nombre}" Style="{StaticResource Section}" />
+                            <Label Text="{Binding Direccion}" />
+                            <Label Text="Activo" Style="{StaticResource SecondaryText}"><Label.Triggers><DataTrigger TargetType="Label" Binding="{Binding Activo}" Value="False"><Setter Property="Text" Value="Inactivo" /></DataTrigger></Label.Triggers></Label>
+                            <Button Text="Editar sitio" Command="{Binding EditCommand, Source={RelativeSource AncestorType={x:Type vm:SitesModel}}, x:DataType=vm:SitesModel}" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}" />
+                            <Button Text="Ver sitio en mapa" Command="{Binding MapCommand, Source={RelativeSource AncestorType={x:Type vm:SitesModel}}, x:DataType=vm:SitesModel}" CommandParameter="{Binding .}" Style="{StaticResource SecondaryButton}" />
+                        </VerticalStackLayout></Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

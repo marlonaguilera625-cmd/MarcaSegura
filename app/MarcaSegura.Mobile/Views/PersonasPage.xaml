@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             x:Class="MarcaSegura.Mobile.Views.PersonasPage"
+             x:DataType="vm:PersonasModel"
+             Title="Registro de personas"
+             BackgroundColor="#F1F5F9">
+    <ContentPage.Resources>
+        <Color x:Key="Night">#0F172A</Color>
+        <Color x:Key="Indigo">#6366F1</Color>
+        <Color x:Key="Cyan">#06B6D4</Color>
+        <Color x:Key="Emerald">#10B981</Color>
+        <Color x:Key="Canvas">#F1F5F9</Color>
+        <Style x:Key="PeopleText" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource Night}" />
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style x:Key="PeopleHeading" TargetType="Label" BasedOn="{StaticResource PeopleText}">
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="20" />
+        </Style>
+        <Style x:Key="PeopleCard" TargetType="Border">
+            <Setter Property="BackgroundColor" Value="White" />
+            <Setter Property="StrokeThickness" Value="0" />
+            <Setter Property="StrokeShape" Value="RoundRectangle 18" />
+            <Setter Property="Padding" Value="16" />
+        </Style>
+        <Style x:Key="PeopleButton" TargetType="Button">
+            <Setter Property="BackgroundColor" Value="{StaticResource Canvas}" />
+            <Setter Property="TextColor" Value="{StaticResource Night}" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="FontAttributes" Value="Bold" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="MinimumHeightRequest" Value="48" />
+            <Setter Property="Padding" Value="8,8" />
+        </Style>
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,18,16,28" Spacing="16" MaximumWidthRequest="1120">
+            <Border Style="{StaticResource PeopleCard}" BackgroundColor="{StaticResource Night}" Padding="20">
+                <VerticalStackLayout Spacing="7">
+                    <Label Text="MarcaSegura" TextColor="{StaticResource Cyan}" FontAttributes="Bold" />
+                    <Label Text="Registro de personas" TextColor="White" FontSize="28" FontAttributes="Bold"
+                           SemanticProperties.HeadingLevel="Level1" />
+                    <Label Text="{Binding CountText}" TextColor="White" />
+                    <Label Text="Almacenamiento local · SQLite" TextColor="{StaticResource Emerald}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource Indigo}" SemanticProperties.Description="Procesando" />
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="16">
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup>
+                        <VisualState Name="Wide">
+                            <VisualState.StateTriggers>
+                                <AdaptiveTrigger MinWindowWidth="840" />
+                            </VisualState.StateTriggers>
+                            <VisualState.Setters>
+                                <Setter TargetName="FormCard" Property="Grid.ColumnSpan" Value="1" />
+                                <Setter TargetName="RecordsCard" Property="Grid.ColumnSpan" Value="1" />
+                                <Setter TargetName="RecordsCard" Property="Grid.Column" Value="1" />
+                                <Setter TargetName="RecordsCard" Property="Grid.Row" Value="0" />
+                            </VisualState.Setters>
+                        </VisualState>
+                        <VisualState Name="Compact">
+                            <VisualState.StateTriggers>
+                                <AdaptiveTrigger MinWindowWidth="0" />
+                            </VisualState.StateTriggers>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
+
+                <Border x:Name="FormCard" Grid.ColumnSpan="2" Style="{StaticResource PeopleCard}"
+                        VerticalOptions="Start">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Nueva persona" Style="{StaticResource PeopleHeading}" SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="Nombre completo" Style="{StaticResource PeopleText}" />
+                        <Border Stroke="{StaticResource Indigo}" StrokeShape="RoundRectangle 10" Padding="8,0">
+                            <Entry Text="{Binding Nombre}" Placeholder="Escribe el nombre y apellido"
+                                   TextColor="{StaticResource Night}" PlaceholderColor="{StaticResource Night}"
+                                   IsEnabled="{Binding IsReady}"
+                                   MinimumHeightRequest="48" SemanticProperties.Description="Nombre completo" />
+                        </Border>
+
+                        <Label Text="Fotografía" Style="{StaticResource PeopleHeading}" />
+                        <Border BackgroundColor="{StaticResource Canvas}" StrokeThickness="0"
+                                StrokeShape="RoundRectangle 12" HeightRequest="184">
+                            <Grid>
+                                <Label Text="Sin fotografía" Style="{StaticResource PeopleText}"
+                                       HorizontalOptions="Center" VerticalOptions="Center" />
+                                <Image Source="{Binding Preview}" BackgroundColor="{StaticResource Canvas}"
+                                       IsVisible="{Binding HasPhoto}" Aspect="AspectFit"
+                                       SemanticProperties.Description="Vista previa de la fotografía" />
+                            </Grid>
+                        </Border>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsEnabled="{Binding IsReady}">
+                            <Button Text="Tomar foto" ImageSource="personas_camera.png" Command="{Binding TakeCommand}"
+                                    Style="{StaticResource PeopleButton}" BackgroundColor="{StaticResource Cyan}" />
+                            <Button Grid.Column="1" Text="Galería" ImageSource="personas_gallery.png"
+                                    Command="{Binding PickCommand}" Style="{StaticResource PeopleButton}"
+                                    BorderColor="{StaticResource Indigo}" BorderWidth="1" />
+                        </Grid>
+
+                        <Border Style="{StaticResource PeopleCard}" BackgroundColor="{StaticResource Canvas}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Ubicación" Style="{StaticResource PeopleHeading}" />
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                                    <VerticalStackLayout>
+                                        <Label Text="Latitud" Style="{StaticResource PeopleText}" FontAttributes="Bold" />
+                                        <Label Text="{Binding Latitud}" Style="{StaticResource PeopleText}" />
+                                    </VerticalStackLayout>
+                                    <VerticalStackLayout Grid.Column="1">
+                                        <Label Text="Longitud" Style="{StaticResource PeopleText}" FontAttributes="Bold" />
+                                        <Label Text="{Binding Longitud}" Style="{StaticResource PeopleText}" />
+                                    </VerticalStackLayout>
+                                </Grid>
+                                <Button Text="Obtener ubicación" ImageSource="personas_pin.png" Command="{Binding LocateCommand}"
+                                        IsEnabled="{Binding IsReady}" Style="{StaticResource PeopleButton}" BackgroundColor="White" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Button Text="Guardar persona" Command="{Binding SaveCommand}" Style="{StaticResource PeopleButton}"
+                                IsEnabled="{Binding IsReady}" BackgroundColor="{StaticResource Indigo}" />
+                        <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}"
+                                           Color="{StaticResource Indigo}" SemanticProperties.Description="Procesando" />
+                        <Border Style="{StaticResource PeopleCard}" Stroke="{StaticResource Emerald}" StrokeThickness="2"
+                                IsVisible="{Binding HasConfirmation}">
+                            <Label Text="{Binding Confirmation}" Style="{StaticResource PeopleText}" FontAttributes="Bold" />
+                        </Border>
+                        <Label Text="{Binding Message}" Style="{StaticResource PeopleText}" />
+                        <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
+                                Style="{StaticResource PeopleButton}" />
+                    </VerticalStackLayout>
+                </Border>
+
+                <Border x:Name="RecordsCard" Grid.Row="1" Grid.ColumnSpan="2" VerticalOptions="Start"
+                        Style="{StaticResource PeopleCard}">
+                    <VerticalStackLayout Spacing="12">
+                        <Label Text="Personas registradas" Style="{StaticResource PeopleHeading}"
+                               SemanticProperties.HeadingLevel="Level2" />
+                        <Label Text="Aún no hay personas registradas." Style="{StaticResource PeopleText}"
+                               IsVisible="{Binding IsEmpty}" />
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Personas}" Spacing="8"
+                                             IsEnabled="{Binding IsReady}">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:PersonaItem">
+                                    <Border Style="{StaticResource PeopleCard}" BackgroundColor="{StaticResource Canvas}" Padding="10">
+                                        <Grid ColumnDefinitions="60,*" ColumnSpacing="12">
+                                            <Border StrokeShape="RoundRectangle 10" StrokeThickness="0"
+                                                    WidthRequest="60" HeightRequest="60" VerticalOptions="Start">
+                                                <Image Source="{Binding Foto}" Aspect="AspectFill"
+                                                       SemanticProperties.Description="Fotografía registrada" />
+                                            </Border>
+                                            <VerticalStackLayout Grid.Column="1" Spacing="4">
+                                                <Label Text="{Binding Nombre}" Style="{StaticResource PeopleText}" FontAttributes="Bold" />
+                                                <Label Text="{Binding Coordenadas}" Style="{StaticResource PeopleText}" />
+                                                <Button Text="Ver mapa" ImageSource="personas_pin.png" HorizontalOptions="Start"
+                                                        Style="{StaticResource PeopleButton}" BackgroundColor="White"
+                                                        Command="{Binding MapCommand, Source={RelativeSource AncestorType={x:Type vm:PersonasModel}}, x:DataType=vm:PersonasModel}"
+                                                        CommandParameter="{Binding .}" />
+                                            </VerticalStackLayout>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+                </Border>
+            </Grid>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

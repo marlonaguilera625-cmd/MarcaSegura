@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:dto="clr-namespace:Asistencia.Application;assembly=Asistencia.Application"
+             xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
+             xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
+             x:Class="MarcaSegura.Mobile.Views.ReportPage" x:DataType="vm:ReportModel"
+             Title="Reporte de asistencia" views:ScreenLifecycle.Load="{Binding LoadCommand}">
+    <ContentPage.Behaviors><views:ScreenLifecycle /></ContentPage.Behaviors>
+    <ScrollView>
+        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
+            <Label Text="Reporte de asistencia" Style="{StaticResource Heading}" />
+            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <VerticalStackLayout><Label Text="Desde" /><DatePicker Date="{Binding From}" /></VerticalStackLayout>
+                <VerticalStackLayout Grid.Column="1"><Label Text="Hasta" /><DatePicker Date="{Binding Through}" /></VerticalStackLayout>
+            </Grid>
+            <Button Text="Consultar reporte" Command="{Binding LoadCommand}"  />
+            <Label Text="No hay empleados en el reporte." IsVisible="{Binding Empty}" />
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Results}">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="dto:ResumenEmpleado">
+                        <Border Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Empleado}" Style="{StaticResource Section}" />
+                            <Label Text="{Binding HorasTrabajadas, StringFormat='Horas trabajadas: {0:0.##} h'}" />
+                            <Label Text="{Binding LlegadasTarde, StringFormat='Llegadas tarde: {0}'}" />
+                            <Label Text="{Binding FueraDeZona, StringFormat='Marcas fuera de zona: {0}'}" />
+                        </VerticalStackLayout></Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
