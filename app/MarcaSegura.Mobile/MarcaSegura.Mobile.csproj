@@ -8,41 +8,83 @@
     <SingleProject>true</SingleProject>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <ApplicationTitle>Marca Segura</ApplicationTitle>
+    <ApplicationTitle>MarcaSegura | NovaCapital</ApplicationTitle>
     <ApplicationId>com.marcasegura.mobile</ApplicationId>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>5</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
 
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
     <SupportedOSPlatformVersion>26.0</SupportedOSPlatformVersion>
+    <MarcaSeguraNetworkConfig>network_security_config</MarcaSeguraNetworkConfig>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Debug'">
-    <MarcaSeguraApiUrl Condition="'$(MarcaSeguraApiUrl)' == ''">http://127.0.0.1:5073</MarcaSeguraApiUrl>
+    <MarcaSeguraApiUrl Condition="'$(MarcaSeguraApiUrl)' == ''">http://10.0.2.2:5073</MarcaSeguraApiUrl>
   </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release'">
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(MarcaSeguraDemoCa)' != ''">
+    <ApplicationId>com.marcasegura.mobile.demo</ApplicationId>
+    <MarcaSeguraNetworkConfig>demo_network_security_config</MarcaSeguraNetworkConfig>
+    <MarcaSeguraApiUrl Condition="'$(MarcaSeguraApiUrl)' == ''">https://localhost:7297</MarcaSeguraApiUrl>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(MarcaSeguraDemoCa)' == ''">
+    <DefineConstants>$(DefineConstants);MARCASEGURA_PRODUCTION</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <AndroidManifestPlaceholders>$(AndroidManifestPlaceholders);marcaSeguraNetworkConfig=$(MarcaSeguraNetworkConfig)</AndroidManifestPlaceholders>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release' And '$(MarcaSeguraDemoCa)' != ''">
+    <AndroidResource Include="Platforms/Android/DemoResources/xml/demo_network_security_config.xml"
+                     LogicalName="xml/demo_network_security_config.xml" />
+    <AndroidResource Include="$(MarcaSeguraDemoCa)" Link="Resources/raw/marca_segura_demo_ca.cer"
+                     LogicalName="raw/marca_segura_demo_ca.cer" />
+  </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Debug'">
     <AndroidResource Remove="Platforms/Android/Resources/xml/network_security_config.xml" />
-    <AndroidResource Include="Platforms/Android/Debug/network_security_config.xml" LogicalName="xml/network_security_config.xml" />
+    <AndroidResource Include="Platforms/Android/DevelopmentResources/xml/network_security_config.xml" LogicalName="xml/network_security_config.xml" />
   </ItemGroup>
 
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0' And '$(Configuration)' == 'Debug' And '$(MarcaSeguraWindowsPreviewCa)' != ''">
+    <MarcaSeguraApiUrl Condition="'$(MarcaSeguraApiUrl)' == ''">https://localhost:7297</MarcaSeguraApiUrl>
+    <DefineConstants>$(DefineConstants);MARCASEGURA_WINDOWS_PREVIEW</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0' And '$(Configuration)' == 'Debug' And '$(MarcaSeguraWindowsPreviewCa)' != ''">
+    <EmbeddedResource Include="$(MarcaSeguraWindowsPreviewCa)" LogicalName="MarcaSegura.WindowsPreview.ca.cer" />
+  </ItemGroup>
+  <Target Name="ValidateWindowsPreview" BeforeTargets="PrepareForBuild"
+          Condition="'$(TargetFramework)' == 'net10.0-windows10.0.19041.0' And '$(MarcaSeguraWindowsPreviewCa)' != ''">
+    <Error Condition="'$(Configuration)' != 'Debug' Or '$(MarcaSeguraApiUrl)' != 'https://localhost:7297' Or !Exists('$(MarcaSeguraWindowsPreviewCa)')"
+           Text="La CA de vista previa solo se admite en Windows Debug para https://localhost:7297 y debe ser un certificado público DER existente." />
+  </Target>
+
   <ItemGroup>
-    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#512BD4" />
-    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
-    <MauiImage Include="Resources\Images\personas_*.svg" />
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#0A1F44" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0A1F44" BaseSize="128,128" />
+    <MauiImage Include="Resources\Images\nc_*.svg" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.110" />
+    <PackageReference Include="CommunityToolkit.Maui" Version="14.1.1" />
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
   </ItemGroup>
   <ItemGroup>
@@ -50,4 +92,21 @@
     <Compile Remove="Tests\**\*.cs" />
     <AssemblyMetadata Include="MarcaSeguraApiUrl" Value="$(MarcaSeguraApiUrl)" Condition="'$(MarcaSeguraApiUrl)' != ''" />
   </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <PackageReference Include="Plugin.LocalNotification" Version="14.2.0" />
+  </ItemGroup>
+  <Target Name="ValidateReleaseApiUrl" BeforeTargets="PrepareForBuild"
+          Condition="'$(TargetFramework)' != '' And '$(Configuration)' == 'Release'">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(MarcaSeguraApiUrl)', '(?i)^https://[^/@?#\s]+(/[^?#\s]*)?$'))"
+           Text="Release requiere una URL HTTPS explícita en MarcaSeguraApiUrl." />
+    <Error Condition="'$(MarcaSeguraDemoCa)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(MarcaSeguraApiUrl)', '(?i)^https://(?:localhost\.?|[^/:]+\.localhost\.?|127(?:\.[0-9]+){0,3}|0\.0\.0\.0|10\.0\.2\.2|\[[^\]]+\])(?=[:/]|$)'))"
+           Text="Release de producción requiere un endpoint HTTPS de red con nombre DNS o IPv4 ajena al entorno de demostración." />
+  </Target>
+  <Target Name="ValidateDemoCertificate" BeforeTargets="PrepareForBuild"
+          Condition="'$(TargetFramework)' != '' And '$(MarcaSeguraDemoCa)' != ''">
+    <Error Condition="'$(TargetFramework)' != 'net10.0-android' Or '$(Configuration)' != 'Release' Or '$(MarcaSeguraApiUrl)' != 'https://localhost:7297'"
+           Text="El certificado de demostración solo se admite en Android Release para https://localhost:7297." />
+    <Error Condition="!Exists('$(MarcaSeguraDemoCa)')"
+           Text="MarcaSeguraDemoCa debe señalar al certificado público DER de la CA de demostración." />
+  </Target>
 </Project>

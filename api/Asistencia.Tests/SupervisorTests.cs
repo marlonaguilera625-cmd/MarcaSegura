@@ -2,6 +2,7 @@ using Asistencia.Api.Controllers;
 using Asistencia.Application;
 using Asistencia.Domain;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Reflection;
 
@@ -57,9 +58,58 @@ public sealed class SupervisorTests
     {
         Assert.Equal(nameof(Rol.Supervisor), Role(typeof(SitiosController), nameof(SitiosController.Crear)));
         Assert.Equal(nameof(Rol.Supervisor), Role(typeof(SitiosController), nameof(SitiosController.Actualizar)));
+        Assert.Equal(nameof(Rol.Supervisor), Role(typeof(SitiosController), nameof(SitiosController.Eliminar)));
         Assert.Equal(nameof(Rol.Supervisor), Role(typeof(MarcacionesController), nameof(MarcacionesController.Equipo)));
         Assert.Equal(nameof(Rol.Empleado), Role(typeof(MarcacionesController), nameof(MarcacionesController.Crear)));
         Assert.Equal(nameof(Rol.Supervisor), typeof(ReportesController).GetCustomAttribute<AuthorizeAttribute>()?.Roles);
+    }
+
+    [Theory]
+    [InlineData(1, 204)]
+    [InlineData(2, 404)]
+    [InlineData(3, 409)]
+    [InlineData(4, 409)]
+    public async Task SiteDeleteMapsRepositoryOutcomesToHttp(int id, int expectedStatus)
+    {
+        var repository = new DeleteSiteRepository();
+        var controller = new SitiosController(new SitioService(repository));
+
+        var result = await controller.Eliminar(id, default);
+        if (expectedStatus == 409)
+        {
+            var conflict = Assert.IsType<ObjectResult>(result);
+            Assert.Equal(409, conflict.StatusCode);
+            Assert.Contains("desactivarlo", Assert.IsType<ProblemDetails>(conflict.Value).Title);
+        }
+        else
+        {
+            Assert.Equal(expectedStatus, Assert.IsAssignableFrom<StatusCodeResult>(result).StatusCode);
+        }
+        Assert.Equal(id, repository.RequestedId);
+    }
+
+    private sealed class DeleteSiteRepository : ISitioRepository
+    {
+        public int RequestedId { get; private set; }
+
+        public Task<EliminacionSitio> EliminarAsync(int id, CancellationToken ct)
+        {
+            RequestedId = id;
+            return Task.FromResult(id switch
+            {
+                1 => EliminacionSitio.Eliminado,
+                3 => EliminacionSitio.TieneDependencias, // Marcaciones.
+                4 => EliminacionSitio.TieneDependencias, // Empleados asignados.
+                _ => EliminacionSitio.NoEncontrado
+            });
+        }
+
+        public Task<IReadOnlyList<SitioResponse>> ListarActivosAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<IReadOnlyList<SitioResponse>> ListarTodosAsync(CancellationToken ct) => throw new NotSupportedException();
+        public Task<Sitio?> BuscarPorIdAsync(int id, CancellationToken ct) => throw new NotSupportedException();
+        public Task<bool> CrearAsync(Sitio sitio, CancellationToken ct) => throw new NotSupportedException();
+        public Task<(CambioSitio Estado, SitioResponse? Sitio)> ActualizarAsync(int id, Sitio datos, bool? activo, CancellationToken ct) =>
+            throw new NotSupportedException();
     }
 
     [Fact]

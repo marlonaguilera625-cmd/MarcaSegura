@@ -15,9 +15,11 @@ public interface ISitioRepository
     Task<Sitio?> BuscarPorIdAsync(int id, CancellationToken ct);
     Task<bool> CrearAsync(Sitio sitio, CancellationToken ct);
     Task<(CambioSitio Estado, SitioResponse? Sitio)> ActualizarAsync(int id, Sitio datos, bool? activo, CancellationToken ct);
+    Task<EliminacionSitio> EliminarAsync(int id, CancellationToken ct);
 }
 
 public enum CambioSitio { Aplicado, NoEncontrado, NombreDuplicado }
+public enum EliminacionSitio { Eliminado, NoEncontrado, TieneDependencias }
 
 public interface IMarcacionRepository
 {
@@ -27,7 +29,7 @@ public interface IMarcacionRepository
     Task<RegistroMarcacion> CrearAsync(Marcacion marca, CancellationToken ct);
 }
 
-public enum RegistroMarcacion { Creada, Duplicada, SecuenciaInvalida }
+public enum RegistroMarcacion { Creada, Duplicada, SecuenciaInvalida, SitioNoDisponible, SitioInactivo }
 
 public interface IJwtTokenService
 {

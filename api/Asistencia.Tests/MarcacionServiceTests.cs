@@ -1,5 +1,9 @@
+using Asistencia.Api.Controllers;
 using Asistencia.Application;
 using Asistencia.Domain;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace Asistencia.Tests;
 
@@ -32,6 +36,40 @@ public sealed class MarcacionServiceTests
 
         Assert.Equal(RegistroMarcacion.Duplicada, estado);
         Assert.Null(marca);
+    }
+
+    [Theory]
+    [InlineData(RegistroMarcacion.SitioNoDisponible, "El sitio ya no está disponible para registrar esta marcación.")]
+    [InlineData(RegistroMarcacion.SitioInactivo, "El sitio está inactivo. La marcación no fue aceptada.")]
+    [InlineData(RegistroMarcacion.Duplicada, "Ya existe una marcación con ese identificador.")]
+    [InlineData(RegistroMarcacion.SecuenciaInvalida, "Las entradas y salidas deben alternarse dentro de la jornada.")]
+    public async Task DistingueLosConflictosDeRegistro(RegistroMarcacion estado, string titulo)
+    {
+        var controller = Controlador(new Repositorio { Resultado = estado });
+
+        var respuesta = await controller.Crear(Solicitud(), default);
+
+        var conflicto = Assert.IsType<ObjectResult>(respuesta.Result);
+        Assert.Equal(StatusCodes.Status409Conflict, conflicto.StatusCode);
+        var problema = Assert.IsType<ProblemDetails>(conflicto.Value);
+        Assert.Equal(titulo, problema.Title);
+        Assert.Null(problema.Detail);
+        if (estado == RegistroMarcacion.SitioNoDisponible)
+            Assert.Equal("sitio_no_disponible", problema.Extensions["codigo"]);
+        else if (estado == RegistroMarcacion.SitioInactivo)
+            Assert.Equal("sitio_inactivo", problema.Extensions["codigo"]);
+        else
+            Assert.False(problema.Extensions.ContainsKey("codigo"));
+    }
+
+    [Fact]
+    public async Task UnErrorInesperadoNoSeTraduceAConflicto()
+    {
+        var error = new InvalidOperationException("Error inesperado de persistencia.");
+        var controller = Controlador(new Repositorio { Error = error });
+
+        Assert.Same(error, await Assert.ThrowsAsync<InvalidOperationException>(
+            () => controller.Crear(Solicitud(), default)));
     }
 
     [Theory]
@@ -86,6 +124,18 @@ public sealed class MarcacionServiceTests
 
     private static MarcacionService Servicio(Repositorio repositorio) => new(repositorio, repositorio, new Reloj());
 
+    private static MarcacionesController Controlador(Repositorio repositorio) => new(
+        new HistorialService(repositorio), Servicio(repositorio), new SupervisorService(null!))
+    {
+        ControllerContext = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", "7")], "prueba"))
+            }
+        }
+    };
+
     private sealed class Reloj : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => new(Ahora);
@@ -94,6 +144,8 @@ public sealed class MarcacionServiceTests
     private sealed class Repositorio : IUsuarioRepository, IMarcacionRepository
     {
         public bool Existe { get; init; }
+        public RegistroMarcacion Resultado { get; init; } = RegistroMarcacion.Creada;
+        public Exception? Error { get; init; }
         public Marcacion? Guardada { get; private set; }
 
         public Task<Usuario?> BuscarPorIdAsync(int id, CancellationToken ct)
@@ -110,8 +162,11 @@ public sealed class MarcacionServiceTests
 
         public Task<RegistroMarcacion> CrearAsync(Marcacion marca, CancellationToken ct)
         {
+            if (Error is not null)
+                return Task.FromException<RegistroMarcacion>(Error);
+
             Guardada = marca;
-            return Task.FromResult(RegistroMarcacion.Creada);
+            return Task.FromResult(Resultado);
         }
 
         public Task<Usuario?> BuscarPorNombreAsync(string nombreUsuario, CancellationToken ct) =>

@@ -7,7 +7,7 @@ public sealed class AppShell : Shell
     public AppShell(IServiceProvider services)
     {
         FlyoutBehavior = FlyoutBehavior.Disabled;
-        AddRoot("login", "Marca Segura", () => services.GetRequiredService<LoginPage>());
+        AddRoot("login", "MarcaSegura", () => services.GetRequiredService<LoginPage>());
         AddRoot("marcar", "Asistencia", () => services.GetRequiredService<HomePage>());
         AddRoot("supervisor", "Supervisión", () => services.GetRequiredService<SupervisorPage>());
         Routing.RegisterRoute("confirmar", typeof(ConfirmationPage));

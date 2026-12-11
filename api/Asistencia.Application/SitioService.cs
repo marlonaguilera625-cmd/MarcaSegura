@@ -24,6 +24,8 @@ public sealed class SitioService(ISitioRepository sitios)
     public Task<(CambioSitio Estado, SitioResponse? Sitio)> ActualizarAsync(int id, ActualizarSitioRequest request, CancellationToken ct) =>
         sitios.ActualizarAsync(id, Configuracion(request), request.Activo, ct);
 
+    public Task<EliminacionSitio> EliminarAsync(int id, CancellationToken ct) => sitios.EliminarAsync(id, ct);
+
     private static Sitio Configuracion(CrearSitioRequest request) =>
         new(request.Nombre, request.Direccion, request.Latitud!.Value,
             request.Longitud!.Value, request.RadioMetros!.Value, request.HoraEntrada!.Value,

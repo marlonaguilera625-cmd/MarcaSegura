@@ -63,4 +63,20 @@ public sealed class SitiosController(SitioService sitios) : ControllerBase
             _ => NotFound()
         };
     }
+
+    [Authorize(Roles = nameof(Rol.Supervisor))]
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Eliminar(int id, CancellationToken ct) =>
+        await sitios.EliminarAsync(id, ct) switch
+        {
+            EliminacionSitio.Eliminado => NoContent(),
+            EliminacionSitio.NoEncontrado => NotFound(),
+            _ => Problem(statusCode: 409,
+                title: "El sitio tiene marcaciones o empleados asignados. Puedes desactivarlo en su lugar.")
+        };
 }

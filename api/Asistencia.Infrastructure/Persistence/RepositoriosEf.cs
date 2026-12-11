@@ -61,10 +61,33 @@ internal sealed class SitioRepository(AsistenciaDbContext db) : ISitioRepository
         }
         return (CambioSitio.Aplicado, SitioResponse.De(sitio));
     }
+
+    public async Task<EliminacionSitio> EliminarAsync(int id, CancellationToken ct)
+    {
+        var sitio = db.Sitios.Where(s => s.Id == id);
+        try
+        {
+            var eliminados = await sitio
+                .Where(s => !db.Marcaciones.Any(m => m.SitioId == s.Id)
+                    && !db.Usuarios.Any(u => u.SitioAsignadoId == s.Id))
+                .ExecuteDeleteAsync(ct);
+            if (eliminados != 0)
+                return EliminacionSitio.Eliminado;
+        }
+        catch (SqlException ex) when (ex.Number == 547)
+        {
+            // Las FK restrictivas también protegen frente a asignaciones o marcas concurrentes.
+            return EliminacionSitio.TieneDependencias;
+        }
+
+        return await sitio.AnyAsync(ct) ? EliminacionSitio.TieneDependencias : EliminacionSitio.NoEncontrado;
+    }
 }
 
 internal sealed class MarcacionRepository(AsistenciaDbContext db) : IMarcacionRepository
 {
+    private const string ClaveForaneaSitio = "\"FK_Marcaciones_Sitios_SitioId\"";
+
     public Task<bool> ExisteAsync(Guid id, CancellationToken ct) =>
         db.Marcaciones.AnyAsync(m => m.Id == id, ct);
 
@@ -86,6 +109,15 @@ internal sealed class MarcacionRepository(AsistenciaDbContext db) : IMarcacionRe
         if (await ExisteAsync(marca.Id, ct))
             return RegistroMarcacion.Duplicada;
 
+        // Hold the site read lock until commit, so an UPDATE of Activo cannot overtake acceptance.
+        var estados = await db.Database.SqlQuery<int>(
+            $"SELECT CONVERT(int, Activo) AS [Value] FROM dbo.Sitios WITH (HOLDLOCK, ROWLOCK) WHERE Id = {marca.SitioId}")
+            .ToListAsync(ct);
+        if (estados.Count == 0)
+            return RegistroMarcacion.SitioNoDisponible;
+        if (estados[0] == 0)
+            return RegistroMarcacion.SitioInactivo;
+
         var jornada = await db.Marcaciones.Where(m => m.EmpleadoId == marca.EmpleadoId
                 && m.FechaHoraDispositivo >= inicio && m.FechaHoraDispositivo < fin)
             .Select(m => new { m.Id, m.FechaHoraDispositivo, m.Tipo }).ToListAsync(ct);
@@ -106,14 +138,23 @@ internal sealed class MarcacionRepository(AsistenciaDbContext db) : IMarcacionRe
         try
         {
             await db.SaveChangesAsync(ct);
-            await transaccion.CommitAsync(ct);
-            return RegistroMarcacion.Creada;
         }
         catch (DbUpdateException exception) when (exception.InnerException is SqlException { Number: 2601 or 2627 })
         {
             db.Entry(marca).State = EntityState.Detached;
             return RegistroMarcacion.Duplicada;
         }
+        catch (DbUpdateException exception) when (
+            exception.InnerException is SqlException { Number: 547 } sql
+            && sql.Errors.Cast<SqlError>().Any(error =>
+                error.Number == 547 && error.Message.Contains(ClaveForaneaSitio, StringComparison.Ordinal)))
+        {
+            db.Entry(marca).State = EntityState.Detached;
+            return RegistroMarcacion.SitioNoDisponible;
+        }
+
+        await transaccion.CommitAsync(ct);
+        return RegistroMarcacion.Creada;
     }
 
     public async Task<IReadOnlyList<MarcaResumen>> ListarAsync(int empleadoId, RangoHistorial rango, CancellationToken ct)

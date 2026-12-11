@@ -56,9 +56,13 @@ public sealed partial class ConfirmationModel(
     {
         if (saved)
             return;
+        RequireActiveSite();
         var captured = await device.CaptureAsync();
         if (captured is null)
+        {
+            Message = "Captura cancelada.";
             return;
+        }
         photo = captured;
         Preview = ImageSource.FromStream(() => new MemoryStream(captured, writable: false));
         HasPhoto = true;
@@ -74,16 +78,12 @@ public sealed partial class ConfirmationModel(
             return;
         }
 
-        var active = session.Current;
-        if (photo is null || site is null || active?.Profile.SitioAsignado?.Id != site.Id)
+        var active = RequireActiveSite();
+        if (photo is null || site is null)
             throw new InvalidOperationException("La marcación requiere una selfie y el sitio asignado.");
 
         var point = await ReadPositionAsync();
-        var observation = Observation.Trim();
-        if (!point.Inside && observation.Length == 0)
-            throw new InvalidOperationException("Estás fuera de la geocerca. Escribe una observación para continuar.");
-        if (observation.Length > 300)
-            throw new InvalidOperationException("La observación admite hasta 300 caracteres.");
+        var observation = AttendanceStore.ValidateObservation(Observation, point.Inside);
         if (session.Current?.Login.Token != active.Login.Token)
             throw new InvalidOperationException("Tu sesión cambió. Vuelve a iniciar sesión.");
 
@@ -101,13 +101,14 @@ public sealed partial class ConfirmationModel(
             Id = id, SitioId = site.Id, Tipo = type, FechaHoraDispositivo = now,
             Latitud = point.Location.Latitude, Longitud = point.Location.Longitude,
             PrecisionMetros = point.Accuracy, IsFromMockProvider = point.Location.IsFromMockProvider,
-            SelfieBase64 = Convert.ToBase64String(photo), Observacion = observation.Length == 0 ? null : observation
+            SelfieBase64 = Convert.ToBase64String(photo), Observacion = observation
         };
         var late = type == TipoMarcacion.Entrada &&
             HoraHonduras.Local(now).TimeOfDay > site.HoraEntrada.ToTimeSpan() + TimeSpan.FromMinutes(site.ToleranciaMin);
         await store.AddAsync(active.Profile.Id, request, new MarcaResumen(id, site.Id, type, now, default,
             point.Location.Latitude, point.Location.Longitude, point.Accuracy,
-            (int)Math.Round(point.Distance), point.Inside, late, request.Observacion));
+            (int)Math.Round(point.Distance), point.Inside, late, request.Observacion),
+            () => ReferenceEquals(session.Current, active) && active.Profile.SitioAsignado is { Activo: true });
         saved = true;
         photo = null;
         Preview = null;
@@ -116,7 +117,11 @@ public sealed partial class ConfirmationModel(
         try { await sync.RunAsync(); }
         catch (ApiException ex) when (ex.Status == System.Net.HttpStatusCode.Unauthorized) { return; }
 
-        var row = (await store.ReadAsync(active.Profile.Id)).Single(item => item.MarkId == id);
+        if (!ReferenceEquals(session.Current, active))
+            return;
+        var row = (await store.ReadAsync(active.Profile.Id)).SingleOrDefault(item => item.MarkId == id);
+        if (row is null)
+            return;
         Message = row.EstadoSync switch
         {
             EstadoSync.Sincronizado => "Marcación registrada.",
@@ -126,8 +131,16 @@ public sealed partial class ConfirmationModel(
         if (row.EstadoSync == EstadoSync.Rechazado && Shell.Current?.CurrentPage is Page page)
             await page.DisplayAlertAsync("Resultado de la marcación", Message, "Aceptar");
         else
-            Feedback.Toast(Message);
+            await Feedback.ToastAsync(Message);
         if (session.Current?.Login.Token == active.Login.Token)
             await navigation.BackAsync();
     });
+
+    private Session RequireActiveSite()
+    {
+        if (session.Current is not { } active || active.Profile.SitioAsignado is not { Activo: true } assigned
+            || assigned.Id != site?.Id || !site.Activo)
+            throw new InvalidOperationException("El sitio asignado no está activo para registrar asistencia.");
+        return active;
+    }
 }

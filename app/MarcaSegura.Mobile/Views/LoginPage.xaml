@@ -3,33 +3,103 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:MarcaSegura.Mobile.ViewModels"
              xmlns:views="clr-namespace:MarcaSegura.Mobile.Views"
-             x:Class="MarcaSegura.Mobile.Views.LoginPage" x:DataType="vm:LoginModel"
-             Title="Marca Segura" views:ScreenLifecycle.Load="{Binding RestoreCommand}" Shell.NavBarIsVisible="False">
-    <ContentPage.Behaviors>
-        <views:ScreenLifecycle />
-    </ContentPage.Behaviors>
+             x:Class="MarcaSegura.Mobile.Views.LoginPage"
+             x:DataType="vm:LoginModel"
+             Title="MarcaSegura | NovaCapital" Shell.NavBarIsVisible="False">
     <ScrollView>
-        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
-            <Label Text="Marca Segura" Style="{StaticResource Heading}" />
-            <Label Text="Control de asistencia" Style="{StaticResource SecondaryText}" />
-            <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Iniciar sesión" Style="{StaticResource Section}" />
-                    <Label Text="Usuario" />
-                    <Entry Text="{Binding User}" Placeholder="Usuario" MaxLength="100"
-                           IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next" />
-                    <Label Text="Contraseña" />
-                    <Entry Text="{Binding Password}" Placeholder="Contraseña" IsPassword="{Binding HidePassword}"
-                           MaxLength="1024" ReturnType="Go" ReturnCommand="{Binding SignInCommand}" />
-                    <Button Text="Mostrar u ocultar contraseña" Command="{Binding TogglePasswordCommand}"
-                            Style="{StaticResource SecondaryButton}" />
-                    <Button Text="Iniciar sesión" Command="{Binding SignInCommand}" />
-                </VerticalStackLayout>
-            </Border>
-            <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
-            <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
-                    Style="{StaticResource SecondaryButton}" />
-        </VerticalStackLayout>
+        <Grid Padding="{OnPlatform WinUI='32,36', Default='16,18'}" MinimumHeightRequest="{OnPlatform WinUI=580, Default=0}">
+            <views:AdaptiveColumns Breakpoint="820" PrimaryWeight="1.25" SecondaryWeight="1"
+                                   VerticalOptions="Center" MaximumWidthRequest="1400">
+                <Border Style="{StaticResource Hero}" Padding="0">
+                    <Grid>
+                        <Image Source="nc_architecture.png" Aspect="AspectFill" InputTransparent="True"
+                               AutomationProperties.IsInAccessibleTree="False" />
+                        <VerticalStackLayout Padding="{OnPlatform WinUI='32,56', Default='20,24'}"
+                                             Spacing="14" VerticalOptions="Center">
+                            <Image Source="nc_brand.png" HorizontalOptions="Center"
+                                   WidthRequest="{OnPlatform WinUI=120, Default=80}"
+                                   HeightRequest="{OnPlatform WinUI=120, Default=80}"
+                                   AutomationProperties.IsInAccessibleTree="False" />
+                            <BoxView WidthRequest="42" HeightRequest="2" Color="{StaticResource Gold}"
+                                     HorizontalOptions="Center" />
+                            <Label Text="NovaCapital" Style="{StaticResource BrandDisplay}" />
+                            <Label Text="MarcaSegura" Style="{StaticResource HeroSupporting}"
+                                   HorizontalTextAlignment="Center" />
+                            <Label Text="Sistema corporativo de asistencia" TextColor="White"
+                                   FontSize="16" HorizontalTextAlignment="Center" />
+                        </VerticalStackLayout>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource Card}" Padding="{OnPlatform WinUI=32, Default=20}">
+                    <Border.Shadow>
+                        <Shadow Brush="{StaticResource Ink}" Offset="0,8" Radius="24" Opacity="0.14" />
+                    </Border.Shadow>
+                    <VerticalStackLayout Spacing="14" VerticalOptions="Center">
+                        <Label Text="Iniciar sesión" Style="{StaticResource Heading}" />
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 12"
+                                BackgroundColor="{StaticResource Canvas}" Padding="10,4">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Image x:Name="ApiStatusIcon" Source="nc_status_wait.png" WidthRequest="20"
+                                       HeightRequest="20" VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                <Label x:Name="ApiStatus" Grid.Column="1" Text="Comprobando conexión con la API…"
+                                       Style="{StaticResource SecondaryText}" VerticalOptions="Center" />
+                                <ImageButton x:Name="RefreshStatusButton" Grid.Column="2" Source="nc_sync.png"
+                                             Clicked="RefreshApiStatus" SemanticProperties.Description="Comprobar conexión con la API" />
+                            </Grid>
+                        </Border>
+
+                        <Label Text="Usuario" FontAttributes="Bold" />
+                        <Border Style="{StaticResource InputFrame}">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                                <Image Source="nc_user.png" WidthRequest="20" HeightRequest="20"
+                                       VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                <Entry Grid.Column="1" Text="{Binding User}" Placeholder="Tu usuario" MaxLength="100"
+                                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" ReturnType="Next"
+                                       SemanticProperties.Description="Usuario" />
+                            </Grid>
+                        </Border>
+
+                        <Label Text="Contraseña" FontAttributes="Bold" />
+                        <Border Style="{StaticResource InputFrame}">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                <Image Source="nc_lock.png" WidthRequest="20" HeightRequest="20"
+                                       VerticalOptions="Center" AutomationProperties.IsInAccessibleTree="False" />
+                                <Entry Grid.Column="1" Text="{Binding Password}" Placeholder="Tu contraseña"
+                                       IsPassword="{Binding HidePassword}" MaxLength="1024" ReturnType="Go"
+                                       ReturnCommand="{Binding SignInCommand}" SemanticProperties.Description="Contraseña" />
+                                <ImageButton Grid.Column="2" Source="nc_eye_off.png" Command="{Binding TogglePasswordCommand}"
+                                             SemanticProperties.Description="Ocultar contraseña">
+                                    <ImageButton.Triggers>
+                                        <DataTrigger TargetType="ImageButton" Binding="{Binding HidePassword}" Value="True">
+                                            <Setter Property="Source" Value="nc_eye.png" />
+                                            <Setter Property="SemanticProperties.Description" Value="Mostrar contraseña" />
+                                        </DataTrigger>
+                                    </ImageButton.Triggers>
+                                </ImageButton>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                            <Button Text="Iniciar sesión" ImageSource="nc_enter.png" Command="{Binding SignInCommand}">
+                                <Button.Triggers>
+                                    <DataTrigger TargetType="Button" Binding="{Binding IsBusy}" Value="True">
+                                        <Setter Property="IsEnabled" Value="False" />
+                                        <Setter Property="Text" Value="Procesando…" />
+                                    </DataTrigger>
+                                </Button.Triggers>
+                            </Button>
+                            <ActivityIndicator Grid.Column="1" IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
+                        </Grid>
+                        <Label Text="{Binding Message}" Style="{StaticResource ErrorFeedback}" />
+                        <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
+                                Style="{StaticResource SecondaryButton}" />
+                        <BoxView HeightRequest="1" Color="{StaticResource Outline}" />
+                        <Label Text="© NovaCapital 2026" HorizontalTextAlignment="Center"
+                               Style="{StaticResource SecondaryText}" />
+                    </VerticalStackLayout>
+                </Border>
+            </views:AdaptiveColumns>
+        </Grid>
     </ScrollView>
 </ContentPage>

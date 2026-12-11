@@ -146,7 +146,12 @@ public sealed class DeviceCapture : IDeviceCapture
             throw new InvalidOperationException("La cámara no está disponible en este dispositivo.");
         if (await Permissions.RequestAsync<Permissions.Camera>() != PermissionStatus.Granted)
             throw new PermissionException("El permiso de cámara es necesario para tomar la selfie.");
-        return await AndroidSelfieCapture.CaptureAsync();
+        var photo = await MediaPicker.Default.CapturePhotoAsync();
+        if (photo is null)
+            return null;
+
+        await using var input = await photo.OpenReadAsync();
+        return await Task.Run(() => AndroidPhoto.Encode(input));
 #else
         await Task.CompletedTask;
         throw new InvalidOperationException("La captura de selfies está disponible en Android.");

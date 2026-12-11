@@ -8,28 +8,68 @@
              Title="Reporte de asistencia" views:ScreenLifecycle.Load="{Binding LoadCommand}">
     <ContentPage.Behaviors><views:ScreenLifecycle /></ContentPage.Behaviors>
     <ScrollView>
-        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
-            <Label Text="Reporte de asistencia" Style="{StaticResource Heading}" />
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="14" MaximumWidthRequest="{StaticResource ContentWidth}">
+            <views:BrandHeader Title="Reporte de asistencia" Subtitle="Resumen por empleado" />
             <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
-            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                <VerticalStackLayout><Label Text="Desde" /><DatePicker Date="{Binding From}" /></VerticalStackLayout>
-                <VerticalStackLayout Grid.Column="1"><Label Text="Hasta" /><DatePicker Date="{Binding Through}" /></VerticalStackLayout>
-            </Grid>
-            <Button Text="Consultar reporte" Command="{Binding LoadCommand}"  />
-            <Label Text="No hay empleados en el reporte." IsVisible="{Binding Empty}" />
-            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Results}">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="dto:ResumenEmpleado">
-                        <Border Style="{StaticResource Card}"><VerticalStackLayout Spacing="8">
-                            <Label Text="{Binding Empleado}" Style="{StaticResource Section}" />
-                            <Label Text="{Binding HorasTrabajadas, StringFormat='Horas trabajadas: {0:0.##} h'}" />
-                            <Label Text="{Binding LlegadasTarde, StringFormat='Llegadas tarde: {0}'}" />
-                            <Label Text="{Binding FueraDeZona, StringFormat='Marcas fuera de zona: {0}'}" />
-                        </VerticalStackLayout></Border>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
+            <Label Text="{Binding Message}" Style="{StaticResource Feedback}" />
+            <views:AdaptiveColumns SecondaryOnLeft="True" SecondaryFirstOnCompact="True" PrimaryWeight="3" SecondaryWeight="1.25">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="No hay empleados en el reporte." IsVisible="{Binding Empty}" />
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Results}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="dto:ResumenEmpleado">
+                                <Border Style="{StaticResource Card}">
+                                    <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,*,*,*"
+                                          ColumnSpacing="10" RowSpacing="8">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup>
+                                                <VisualState x:Name="WideReport">
+                                                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="1140" /></VisualState.StateTriggers>
+                                                    <VisualState.Setters>
+                                                        <Setter TargetName="EmployeeName" Property="Grid.ColumnSpan" Value="1" />
+                                                        <Setter TargetName="Hours" Property="Grid.ColumnSpan" Value="1" />
+                                                        <Setter TargetName="Hours" Property="Grid.Column" Value="1" />
+                                                        <Setter TargetName="Hours" Property="Grid.Row" Value="0" />
+                                                        <Setter TargetName="Late" Property="Grid.ColumnSpan" Value="1" />
+                                                        <Setter TargetName="Late" Property="Grid.Column" Value="2" />
+                                                        <Setter TargetName="Late" Property="Grid.Row" Value="0" />
+                                                        <Setter TargetName="Outside" Property="Grid.ColumnSpan" Value="1" />
+                                                        <Setter TargetName="Outside" Property="Grid.Column" Value="3" />
+                                                        <Setter TargetName="Outside" Property="Grid.Row" Value="0" />
+                                                    </VisualState.Setters>
+                                                </VisualState>
+                                                <VisualState x:Name="CompactReport">
+                                                    <VisualState.StateTriggers><AdaptiveTrigger MinWindowWidth="0" /></VisualState.StateTriggers>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                        <Label x:Name="EmployeeName" Grid.ColumnSpan="4"
+                                               Text="{Binding Empleado}" Style="{StaticResource Section}" />
+                                        <Label x:Name="Hours" Grid.Row="1" Grid.ColumnSpan="4"
+                                               Text="{Binding HorasTrabajadas, StringFormat='Horas trabajadas: {0:0.##} h'}" />
+                                        <Label x:Name="Late" Grid.Row="2" Grid.ColumnSpan="4"
+                                               Text="{Binding LlegadasTarde, StringFormat='Llegadas tarde: {0}'}" />
+                                        <Label x:Name="Outside" Grid.Row="3" Grid.ColumnSpan="4"
+                                               Text="{Binding FueraDeZona, StringFormat='Marcas fuera de zona: {0}'}" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+                <VerticalStackLayout Spacing="12" VerticalOptions="Start">
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Periodo del reporte" Style="{StaticResource Section}" />
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                <VerticalStackLayout><Label Text="Desde" /><DatePicker Date="{Binding From}" /></VerticalStackLayout>
+                                <VerticalStackLayout Grid.Column="1"><Label Text="Hasta" /><DatePicker Date="{Binding Through}" /></VerticalStackLayout>
+                            </Grid>
+                            <Button Text="Consultar reporte" Command="{Binding LoadCommand}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+            </views:AdaptiveColumns>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

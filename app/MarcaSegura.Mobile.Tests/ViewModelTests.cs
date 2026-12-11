@@ -9,12 +9,12 @@ using System.Xml.Linq;
 
 namespace MarcaSegura.Mobile.Tests;
 
-public sealed class ViewModelTests
+public sealed partial class ViewModelTests
 {
     private static readonly SitioResponse Site = new(7, "Edificio", "Centro", 15, -88,
         100, new TimeOnly(8, 0), new TimeOnly(17, 0), 5, true);
     private static readonly PerfilResponse Profile = new(2, "empleado", "Empleado", Rol.Empleado, Site);
-    private static readonly LoginResponse ValidLogin = new("token-de-prueba", DateTimeOffset.UtcNow.AddHours(8), Rol.Empleado);
+    private static readonly LoginResponse ValidLogin = OfflineSessionTests.Login(Profile.Id, DateTimeOffset.UtcNow.AddHours(8));
 
     [Fact]
     public async Task LoginSendsCredentialsThenUsesBearerForProfile()
@@ -229,6 +229,51 @@ public sealed class ViewModelTests
         Assert.Empty(model.Sites);
         Assert.True(model.Empty);
         Assert.Equal(2, changes);
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NoContent)]
+    [InlineData(HttpStatusCode.Conflict)]
+    public async Task SupervisorSiteDeleteRequiresConfirmationAndHandlesServerResult(HttpStatusCode status)
+    {
+        var state = new SessionState(new MemoryStorage());
+        await state.SaveAsync(new Session(ValidLogin with { Rol = Rol.Supervisor },
+            Profile with { Rol = Rol.Supervisor, SitioAsignado = null }));
+        var site = new SitioResponse(42, "Sitio de prueba", "Centro", 0, 0, 100,
+            new TimeOnly(8, 0), new TimeOnly(17, 0), 0, false);
+        var requests = 0;
+        using var http = BuildHttp(state, request =>
+        {
+            Assert.Equal(HttpMethod.Delete, request.Method);
+            Assert.Equal("/api/sitios/42", request.RequestUri?.AbsolutePath);
+            Assert.Equal(ValidLogin.Token, request.Headers.Authorization?.Parameter);
+            requests++;
+            return Task.FromResult(new HttpResponseMessage(status));
+        });
+        var model = new SitesModel(state, new ApiClient(http)) { Sites = [site] };
+
+        model.RequestDeleteCommand.Execute(site);
+        Assert.Equal(site, model.SiteToDelete);
+        model.CancelDeleteCommand.Execute(null);
+        await model.ConfirmDeleteCommand.ExecuteAsync(null);
+        Assert.Equal(0, requests);
+
+        model.RequestDeleteCommand.Execute(site);
+        await model.ConfirmDeleteCommand.ExecuteAsync(null);
+        await model.ConfirmDeleteCommand.ExecuteAsync(null);
+        Assert.Equal(1, requests);
+        Assert.False(model.ConfirmingDelete);
+        if (status == HttpStatusCode.NoContent)
+        {
+            Assert.Empty(model.Sites);
+            Assert.True(model.Empty);
+            Assert.Equal("Sitio eliminado.", model.Message);
+        }
+        else
+        {
+            Assert.Equal(site, Assert.Single(model.Sites));
+            Assert.Contains("desactivarlo", model.Message);
+        }
     }
 
     [Theory]

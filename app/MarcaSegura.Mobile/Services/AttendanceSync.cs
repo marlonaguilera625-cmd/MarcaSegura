@@ -30,10 +30,14 @@ public sealed class AttendanceSync(ApiClient api, AttendanceStore store, Session
             var token = active.Login.Token;
             var queue = (await store.ReadAsync(owner))
                 .Where(row => row.EstadoSync == EstadoSync.PendienteCrear).OrderBy(row => row.Sequence);
-            foreach (var row in queue)
+            foreach (var candidate in queue)
             {
                 if (session.Current?.Login.Token != token)
                     break;
+
+                var row = await store.AcquireAsync(owner, candidate.MarkId, () => ReferenceEquals(session.Current, active));
+                if (row is null || !ReferenceEquals(session.Current, active))
+                    continue;
 
                 try
                 {
@@ -46,8 +50,9 @@ public sealed class AttendanceSync(ApiClient api, AttendanceStore store, Session
                         try { mark = await api.DetailAsync(token, row.MarkId); }
                         catch (ApiException lookup) when (lookup.Status == HttpStatusCode.NotFound)
                         {
-                            await store.RejectAsync(row, ex.Message);
-                            rejected++;
+                            if (await store.RejectAsync(row, ex.Message,
+                                preservePayload: ex.BusinessCode is "sitio_no_disponible" or "sitio_inactivo"))
+                                rejected++;
                             continue;
                         }
                     }
@@ -60,8 +65,8 @@ public sealed class AttendanceSync(ApiClient api, AttendanceStore store, Session
                 }
                 catch (ApiException ex) when (ex.Status is HttpStatusCode.BadRequest or HttpStatusCode.RequestEntityTooLarge)
                 {
-                    await store.RejectAsync(row, ex.Message);
-                    rejected++;
+                    if (await store.RejectAsync(row, ex.Message))
+                        rejected++;
                 }
             }
 

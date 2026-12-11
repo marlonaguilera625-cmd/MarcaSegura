@@ -44,6 +44,16 @@ public sealed class MarcacionesController(HistorialService historial, MarcacionS
             if (marca is not null)
                 return CreatedAtAction(nameof(Obtener), new { id = marca.Id }, marca);
 
+            if (estado == RegistroMarcacion.SitioNoDisponible)
+                return Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "El sitio ya no está disponible para registrar esta marcación.",
+                    extensions: new Dictionary<string, object?> { ["codigo"] = "sitio_no_disponible" });
+
+            if (estado == RegistroMarcacion.SitioInactivo)
+                return Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "El sitio está inactivo. La marcación no fue aceptada.",
+                    extensions: new Dictionary<string, object?> { ["codigo"] = "sitio_inactivo" });
+
             return Problem(statusCode: StatusCodes.Status409Conflict, title: estado == RegistroMarcacion.Duplicada
                 ? "Ya existe una marcación con ese identificador."
                 : "Las entradas y salidas deben alternarse dentro de la jornada.");

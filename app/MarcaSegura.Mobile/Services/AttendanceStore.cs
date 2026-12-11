@@ -2,6 +2,7 @@ using Asistencia.Application;
 using Asistencia.Domain;
 using SQLite;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace MarcaSegura.Mobile.Services;
 
@@ -9,6 +10,7 @@ public enum EstadoSync { Sincronizado, PendienteCrear, PendienteEditar, Pendient
 
 public sealed class AttendanceRow
 {
+    internal const string NeverSent = "neverSent";
     [PrimaryKey, AutoIncrement] public long Sequence { get; set; }
     [Indexed("IX_Attendance_Owner_Id", 1, Unique = true)] public int OwnerId { get; set; }
     [Indexed("IX_Attendance_Owner_Id", 2, Unique = true)] public Guid MarkId { get; set; }
@@ -17,6 +19,24 @@ public sealed class AttendanceRow
     public string? Payload { get; set; }
     public string? Error { get; set; }
     [Ignore] public MarcaResumen Mark => JsonSerializer.Deserialize<MarcaResumen>(Summary, ApiClient.Json)!;
+    [Ignore] public bool CanEdit
+    {
+        get
+        {
+            if (EstadoSync != EstadoSync.PendienteCrear || Payload is null)
+                return false;
+            using var summary = JsonDocument.Parse(Summary);
+            return summary.RootElement.TryGetProperty(NeverSent, out var value) && value.ValueKind == JsonValueKind.True;
+        }
+    }
+
+    internal void SetSummary(MarcaResumen mark, bool neverSent)
+    {
+        var summary = JsonSerializer.SerializeToNode(mark, ApiClient.Json)!.AsObject();
+        if (neverSent)
+            summary[NeverSent] = true;
+        Summary = summary.ToJsonString(ApiClient.Json);
+    }
 }
 
 public sealed class SyncCursor
@@ -53,24 +73,131 @@ public sealed class AttendanceStore
         return last?.Tipo == TipoMarcacion.Entrada ? TipoMarcacion.Salida : TipoMarcacion.Entrada;
     }
 
-    public async Task AddAsync(int ownerId, CrearMarcacionRequest request, MarcaResumen summary)
+    public async Task AddAsync(int ownerId, CrearMarcacionRequest request, MarcaResumen summary,
+        Func<bool>? isCurrent = null)
     {
-        await (await database.Value).InsertAsync(new AttendanceRow
+        var row = new AttendanceRow
         {
             OwnerId = ownerId,
             MarkId = summary.Id,
             EstadoSync = EstadoSync.PendienteCrear,
-            Summary = JsonSerializer.Serialize(summary, ApiClient.Json),
             Payload = JsonSerializer.Serialize(request, ApiClient.Json)
+        };
+        row.SetSummary(summary, neverSent: true);
+        await (await database.Value).RunInTransactionAsync(db =>
+        {
+            if (isCurrent is not null)
+            {
+                if (!isCurrent())
+                    throw new InvalidOperationException("Tu sesión o sitio asignado cambió.");
+                if (!CanAlternate(db, ownerId, summary, include: true))
+                    throw new InvalidOperationException("Cambió la secuencia de la jornada. Vuelve a preparar la marcación.");
+            }
+            db.Insert(row);
         });
     }
 
-    public async Task RejectAsync(AttendanceRow row, string message)
+    // The flag lives in the summary JSON. Legacy pending rows have no proof they were never sent.
+    // Commit its removal before POST so a dropped response or process exit cannot restore editability.
+    internal async Task<AttendanceRow?> AcquireAsync(int owner, Guid id, Func<bool> isCurrent)
     {
-        row.EstadoSync = EstadoSync.Rechazado;
-        row.Error = message;
-        row.Payload = null;
-        await (await database.Value).UpdateAsync(row);
+        AttendanceRow? acquired = null;
+        await (await database.Value).RunInTransactionAsync(db =>
+        {
+            var row = Find(db, owner, id);
+            if (!isCurrent() || row is not { EstadoSync: EstadoSync.PendienteCrear, Payload: not null })
+                return;
+            if (row.CanEdit)
+            {
+                row.SetSummary(row.Mark, neverSent: false);
+                db.Update(row);
+            }
+            acquired = row;
+        });
+        return acquired;
+    }
+
+    internal Task EditObservationAsync(int owner, Guid id, string observation, Func<bool> isCurrent) =>
+        ChangePendingAsync(owner, id, isCurrent, (db, row) =>
+        {
+            var mark = row.Mark;
+            var value = ValidateObservation(observation, mark.DentroGeocerca);
+            var payload = JsonNode.Parse(row.Payload!)!.AsObject();
+            payload["observacion"] = value;
+            row.Payload = payload.ToJsonString(ApiClient.Json);
+            row.SetSummary(mark with { Observacion = value }, neverSent: true);
+            db.Update(row);
+        });
+
+    internal static string? ValidateObservation(string observation, bool inside)
+    {
+        var value = observation.Trim();
+        if (!inside && value.Length == 0)
+            throw new InvalidOperationException("Estás fuera de la geocerca. Escribe una observación para continuar.");
+        if (value.Length > 300)
+            throw new InvalidOperationException("La observación admite hasta 300 caracteres.");
+        return value.Length == 0 ? null : value;
+    }
+
+    internal Task DiscardAsync(int owner, Guid id, Func<bool> isCurrent) =>
+        ChangePendingAsync(owner, id, isCurrent, (db, row) =>
+        {
+            if (!CanAlternate(db, owner, row.Mark, include: false))
+                throw new InvalidOperationException("Descartar esta marcación rompería la secuencia de entradas y salidas.");
+            db.Delete(row);
+        });
+
+    private async Task ChangePendingAsync(int owner, Guid id, Func<bool> isCurrent,
+        Action<SQLiteConnection, AttendanceRow> change)
+    {
+        await (await database.Value).RunInTransactionAsync(db =>
+        {
+            if (!isCurrent())
+                throw new InvalidOperationException("Tu sesión cambió. Vuelve a iniciar sesión.");
+            var row = Find(db, owner, id);
+            if (row is not { CanEdit: true })
+                throw new InvalidOperationException("La marcación ya no está disponible para editar o descartar.");
+            change(db, row);
+        });
+    }
+
+    private static AttendanceRow? Find(SQLiteConnection db, int owner, Guid id) =>
+        db.Table<AttendanceRow>().FirstOrDefault(row => row.OwnerId == owner && row.MarkId == id);
+
+    private static bool CanAlternate(SQLiteConnection db, int owner, MarcaResumen mark, bool include)
+    {
+        var day = HoraHonduras.Local(mark.FechaHoraDispositivo).Date;
+        var marks = db.Table<AttendanceRow>().Where(row => row.OwnerId == owner
+            && (row.EstadoSync == EstadoSync.Sincronizado || row.EstadoSync == EstadoSync.PendienteCrear))
+            .ToList().Where(row => row.MarkId != mark.Id).Select(row => row.Mark)
+            .Where(item => HoraHonduras.Local(item.FechaHoraDispositivo).Date == day);
+        if (include)
+            marks = marks.Append(mark);
+        TipoMarcacion? previous = null;
+        foreach (var item in marks.OrderBy(item => item.FechaHoraDispositivo).ThenBy(item => item.Id))
+        {
+            if (!Marcacion.PuedeAlternar(item.Tipo, previous))
+                return false;
+            previous = item.Tipo;
+        }
+        return true;
+    }
+
+    public async Task<bool> RejectAsync(AttendanceRow row, string message, bool preservePayload = false)
+    {
+        var rejected = false;
+        await (await database.Value).RunInTransactionAsync(db =>
+        {
+            var current = Find(db, row.OwnerId, row.MarkId);
+            if (current is not { EstadoSync: EstadoSync.PendienteCrear } || current.Sequence != row.Sequence)
+                return;
+            current.EstadoSync = EstadoSync.Rechazado;
+            current.Error = message;
+            if (!preservePayload)
+                current.Payload = null;
+            rejected = db.Update(current) == 1;
+        });
+        return rejected;
     }
 
     public async Task<DateTime?> SinceAsync(int ownerId)

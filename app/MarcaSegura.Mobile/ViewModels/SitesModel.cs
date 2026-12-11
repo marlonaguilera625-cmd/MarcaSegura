@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using MarcaSegura.Mobile.Services;
 using System.ComponentModel.DataAnnotations;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 
 namespace MarcaSegura.Mobile.ViewModels;
@@ -24,7 +25,11 @@ public sealed partial class SitesModel(SessionState session, ApiClient api) : Su
     [ObservableProperty] private TimeSpan end = TimeSpan.FromHours(17);
     [ObservableProperty] private string tolerance = "0";
     [ObservableProperty] private bool activeSite = true;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ConfirmingDelete))]
+    public partial SitioResponse? SiteToDelete { get; set; }
     private int? selectedId;
+    public bool ConfirmingDelete => SiteToDelete is not null;
 
     [RelayCommand]
     private Task LoadAsync() => RunAsync(ReloadAsync);
@@ -50,6 +55,53 @@ public sealed partial class SitesModel(SessionState session, ApiClient api) : Su
 
     [RelayCommand]
     private void Edit(SitioResponse site) => Open(site);
+
+    [RelayCommand]
+    private void RequestDelete(SitioResponse site)
+    {
+        if (!IsBusy)
+            SiteToDelete = site;
+    }
+
+    [RelayCommand]
+    private void CancelDelete()
+    {
+        if (!IsBusy)
+            SiteToDelete = null;
+    }
+
+    [RelayCommand]
+    private Task ConfirmDeleteAsync()
+    {
+        if (SiteToDelete is not { } site)
+            return Task.CompletedTask;
+
+        return RunAsync(async () =>
+        {
+            SiteToDelete = null;
+
+            try
+            {
+                await api.DeleteSiteAsync(Active.Login.Token, site.Id);
+            }
+            catch (ApiException ex) when (ex.Status == HttpStatusCode.Conflict)
+            {
+                Message = "El sitio tiene marcaciones o empleados asignados. Puedes desactivarlo desde Editar sitio.";
+                return;
+            }
+
+            if (selectedId == site.Id)
+            {
+                selectedId = null;
+                Editing = false;
+                Existing = false;
+            }
+
+            Sites = Sites.Where(item => item.Id != site.Id).ToArray();
+            Empty = Sites.Count == 0;
+            Message = "Sitio eliminado.";
+        });
+    }
 
     [RelayCommand]
     private Task MapAsync(SitioResponse site) => RunAsync(async () =>

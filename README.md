@@ -1,32 +1,125 @@
-# Marca Segura
+<div align="center">
+  <img src="docs/Evidencias_Premium/00_Logo_NovaCapital.svg" width="88" alt="Escudo de NovaCapital">
 
-Proyecto Integrador 5 de Programación para Dispositivos Móviles II. La fase inicial establece la base .NET 10 para una aplicación .NET MAUI y una API ASP.NET Core con Clean Architecture.
+  # MarcaSegura | NovaCapital
 
-## Estructura
+  **Premium 1.0.0 · Sistema corporativo de control de asistencia**
 
-| Ruta | Propósito | Referencias directas |
-| --- | --- | --- |
-| `app/MarcaSegura.Mobile` | Aplicación MAUI para Android y Windows | — |
-| `api/Asistencia.Domain` | Dominio | — |
-| `api/Asistencia.Application` | Casos de uso y contratos | Domain |
-| `api/Asistencia.Infrastructure` | Implementaciones de infraestructura y persistencia | Application |
-| `api/Asistencia.Api` | ASP.NET Core Web API y composición de servicios | Application, Infrastructure |
-| `api/Asistencia.Tests` | Proyecto de pruebas unitarias xUnit | Domain, Application |
-| `docs/` | Documentación del proyecto | — |
+  Proyecto Integrador 5 · Programación para Dispositivos Móviles II · UCENM
+</div>
 
-La app referencia Microsoft.Maui.Controls 10.0.110, CommunityToolkit.Mvvm 8.4.2 y sqlite-net-pcl 1.11.285. Infraestructura referencia EF Core SQL Server 10.0.15. La API registra el esquema JWT Bearer 10.0.15 y el middleware de autenticación y autorización. La configuración de autenticación utiliza valores del entorno de ejecución. Guarda cualquier secreto de desarrollo en User Secrets o en variables de entorno.
+MarcaSegura conecta una aplicación .NET MAUI para Android y Windows con una API ASP.NET Core y SQL Server. El empleado registra entradas y salidas con ubicación y evidencia fotográfica. El supervisor administra sitios, consulta marcaciones y genera reportes de asistencia.
 
-## Compilación local
+## Galería Premium
 
-Usa el SDK de .NET 10 y los workloads de MAUI para Android y Windows. Para Android instala el SDK de Android y un JDK compatibles con el workload. La restauración requiere acceso a NuGet o una caché completa.
+Capturas reales del entorno de defensa. Las franjas opacas cubren datos de personas o ubicación. La captura offline muestra el estado del panel sin Internet. El resultado de sincronización visible documenta la actualización del historial con cero envíos y cero rechazos.
 
-Ejecuta estos comandos por separado desde la raíz. El objetivo Compile de Android compila el código sin empaquetarlo ni firmarlo.
+<table>
+<tr>
+<td align="center"><strong>Windows · Inicio de sesión</strong><br><img src="docs/Evidencias_Premium/01_windows_login.jpg" width="620" alt="Windows · Inicio de sesión"></td>
+<td align="center"><strong>Windows · Panel de supervisor</strong><br><img src="docs/Evidencias_Premium/02_windows_supervisor.jpg" width="620" alt="Windows · Panel de supervisor"></td>
+</tr>
+<tr>
+<td align="center"><strong>Windows · Administración de sitios</strong><br><img src="docs/Evidencias_Premium/03_windows_sitios.jpg" width="620" alt="Windows · Administración de sitios"></td>
+<td align="center"><strong>Windows · Equipo y filtros</strong><br><img src="docs/Evidencias_Premium/04_windows_equipo.png" width="620" alt="Windows · Equipo y filtros"></td>
+</tr>
+<tr>
+<td align="center"><strong>Windows · Reporte de asistencia</strong><br><img src="docs/Evidencias_Premium/05_windows_reportes.jpg" width="620" alt="Windows · Reporte de asistencia"></td>
+<td align="center"><strong>Windows · Registro de personas</strong><br><img src="docs/Evidencias_Premium/06_windows_registro_personas.png" width="620" alt="Windows · Registro de personas"></td>
+</tr>
+<tr>
+<td align="center"><strong>Huawei · Empleado, ubicación y geocerca</strong><br><img src="docs/Evidencias_Premium/07_android_empleado_geocerca.png" width="245" alt="Huawei · Empleado, ubicación y geocerca"></td>
+<td align="center"><strong>Huawei · Historial de marcaciones</strong><br><img src="docs/Evidencias_Premium/08_android_historial.png" width="245" alt="Huawei · Historial de marcaciones"></td>
+</tr>
+<tr>
+<td align="center"><strong>Huawei · Historial actualizado y resultado de sincronización</strong><br><img src="docs/Evidencias_Premium/09_android_sincronizacion.png" width="245" alt="Huawei · Historial actualizado y resultado de sincronización"></td>
+<td align="center"><strong>Huawei · Panel activo sin Internet</strong><br><img src="docs/Evidencias_Premium/10_android_offline.png" width="245" alt="Huawei · Panel activo sin Internet"></td>
+</tr>
+<tr>
+<td align="center"><strong>Huawei · Detalle de marcación sincronizada, con precisión GPS</strong><br><img src="docs/Evidencias_Premium/11_android_detalle.png" width="245" alt="Huawei · Detalle de marcación sincronizada, con precisión GPS"></td>
+<td align="center"><strong>Huawei · Permiso de ubicación de Android</strong><br><img src="docs/Evidencias_Premium/12_android_permiso_gps.png" width="245" alt="Huawei · Permiso de ubicación de Android"></td>
+</tr>
+</table>
+
+## Funcionalidades
+
+| Área | Alcance |
+| --- | --- |
+| Acceso | Autenticación, roles de empleado y supervisor, cierre de sesión y recuperación de una sesión local vigente. |
+| Asistencia | Sitio asignado, alternancia de entrada y salida, GPS, precisión, geocerca y selfie de asistencia tomada con cámara. Una marcación fuera de zona requiere observación. |
+| Historial | Filtros por semana, tipo y estado, detalle, visualización de la evidencia y apertura del mapa. Las operaciones locales de edición o descarte dependen del estado de la marcación. |
+| Supervisión | Sitios activos e inactivos, gestión de geocercas y horarios, consulta del equipo y reportes de horas trabajadas, llegadas tardías y marcaciones fuera de zona. |
+| Registro de personas | Módulo académico local con cámara o galería, coordenadas y persistencia en SQLite. La galería pertenece a este módulo. |
+| Avisos | Mensajes de operación, recordatorios locales y resultado de sincronización en Android. |
+
+## Arquitectura y tecnologías
+
+```mermaid
+flowchart LR
+    UI["Android / Windows · MAUI, XAML, MVVM"] <--> LOCAL[("SQLite local")]
+    UI -->|"REST · HTTPS · JWT"| API["ASP.NET Core Web API"]
+    API --> APP["Asistencia.Application"]
+    APP --> DOMAIN["Asistencia.Domain"]
+    API --> INFRA["Asistencia.Infrastructure · EF Core"]
+    INFRA --> APP
+    INFRA --> DB[("SQL Server")]
+```
+
+- [Aplicación móvil](app/MarcaSegura.Mobile) · .NET 10, C#, MAUI, CommunityToolkit.Maui, CommunityToolkit.Mvvm, SQLite y notificaciones locales en Android.
+- [API](api/Asistencia.Api) · Controladores REST, autorización por roles y Swagger en desarrollo. [Infraestructura](api/Asistencia.Infrastructure) · EF Core, migraciones y repositorios SQL Server.
+- Pruebas xUnit en [app](app/MarcaSegura.Mobile.Tests) y [API](api/Asistencia.Tests).
+
+## Sesión offline y sincronización
+
+Con una sesión de empleado vigente y el sitio disponible localmente, la app puede recuperar el acceso tras un arranque en frío, consultar el historial local y guardar marcaciones pendientes en SQLite. El inicio de una sesión nueva requiere la API. Las sesiones expiradas o cerradas quedan fuera de este flujo.
+
+Al recuperar conectividad, la cola se sincroniza por HTTPS. Los identificadores de marcación permiten reintentos sin duplicar registros. Los conflictos se reflejan en el estado local. La validación oficial de alternancia, geocerca y disponibilidad del sitio se realiza en el servidor.
+
+## Seguridad y privacidad
+
+- JWT y controles de autorización en la API. La app conserva la sesión mediante SecureStorage.
+- Release de producción exige un endpoint HTTPS explícito. La variante Android de defensa usa una CA acotada a `localhost` y el túnel USB de ADB. La vista previa de Windows Debug confía en la CA de defensa solo para `https://localhost:7297`.
+- Mantén la configuración local, contraseñas, claves, keystores, certificados privados y bases de datos fuera de Git. Usa datos sintéticos y evita publicar fotografías identificables o coordenadas sensibles.
+
+## Ejecución
+
+### En el equipo de defensa
+
+Abre el acceso directo **NovaCapital - MarcaSegura** desde el escritorio. La copia local `NovaCapital-FINAL-1.0.0` incluye **Iniciar API.cmd** para operar solo el backend. El entorno de defensa conserva el catálogo sintético existente.
+
+En Android, usa la instalación Premium corregida de `com.marcasegura.mobile.demo`. Con el teléfono autorizado y el backend en marcha, ejecuta:
 
 ```powershell
-dotnet build app/MarcaSegura.Mobile/MarcaSegura.Mobile.csproj -f net10.0-windows10.0.19041.0 -p:TargetFrameworks=net10.0-windows10.0.19041.0
-dotnet build app/MarcaSegura.Mobile/MarcaSegura.Mobile.csproj -f net10.0-android -p:TargetFrameworks=net10.0-android -t:Compile
-dotnet build api/Asistencia.slnx
+adb devices -l
+adb reverse tcp:7297 tcp:7297
+adb reverse --list
 ```
+
+### Desde el código fuente
+
+Requiere SDK .NET 10 o compatible con ese destino, workloads MAUI de Windows y Android y sus SDK. Para la API configura SQL Server, JWT y HTTPS mediante variables de entorno o User Secrets. Aplica migraciones y semilla solo en un catálogo autorizado de demostración.
+
+```powershell
+dotnet build api/Asistencia.Api/Asistencia.Api.csproj
+dotnet build app/MarcaSegura.Mobile/MarcaSegura.Mobile.csproj -f net10.0-windows10.0.19041.0
+dotnet test app/MarcaSegura.Mobile.Tests/MarcaSegura.Mobile.Tests.csproj
+```
+
+Windows Debug usa por defecto `http://localhost:5073` para desarrollo. Para la vista previa HTTPS de defensa, compila con `-p:MarcaSeguraWindowsPreviewCa=<CA pública DER existente>`. Android Release de defensa usa `-p:MarcaSeguraDemoCa=<CA pública DER existente>`. En producción, configura `MarcaSeguraApiUrl` con el endpoint HTTPS definitivo. Los ejecutables y el APK firmado se conservan en el paquete local.
+
+## Validación comprobada
+
+| Verificación | Resultado |
+| --- | --- |
+| Compilación de la versión Premium respaldada | Windows Debug, 0 errores y 57 advertencias WinRT. Android Release, 0 errores y 0 advertencias en la compilación anterior al ajuste final de Android. |
+| Regresión móvil anterior al ajuste final | 71/71 pruebas xUnit aprobadas. |
+| Publicación documental | API de demostración con Swagger HTTP 200 por HTTPS. Huawei GLA-LX3 con el paquete instalado `1.0.0`, código 5. |
+| Evidencias actuales | Capturas de los ejecutables aprobados. Los escenarios visibles se identifican en la galería. |
+
+## Documentación académica
+
+- [Enunciado Proyecto 5 de UCENM](docs/Proyecto-5-PDM2-UCENM.docx).
+- La sección histórica conserva los criterios y las evidencias originales de la Tarea 9.
 
 ## Tarea 9 — Cámara, fotografía y geolocalización
 

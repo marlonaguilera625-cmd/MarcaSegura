@@ -72,7 +72,7 @@ public sealed partial class HomeModel(
         next = await store.NextTypeAsync(active.Profile.Id, DateTime.UtcNow);
         Action = next == TipoMarcacion.Entrada ? "Marcar entrada" : "Marcar salida";
         if (session.Current?.Login.Token == active.Login.Token)
-            notifications.Schedule(active.Profile.SitioAsignado, next == TipoMarcacion.Salida);
+            await notifications.ScheduleAsync(active.Profile.SitioAsignado, next == TipoMarcacion.Salida);
     }
 
     [RelayCommand]

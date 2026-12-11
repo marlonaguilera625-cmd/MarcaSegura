@@ -6,15 +6,32 @@
              x:Class="MarcaSegura.Mobile.Views.SupervisorPage" x:DataType="vm:SupervisorModel"
              Title="Supervisión">
     <ScrollView>
-        <VerticalStackLayout Padding="22,24,22,32" Spacing="14" MaximumWidthRequest="640">
-            <Label Text="Supervisión" Style="{StaticResource Heading}" />
-            <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
-            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" />
-            <Label Text="{Binding Greeting}" Style="{StaticResource Section}" />
-            <Button Text="Administrar sitios" Command="{Binding SitesCommand}"  />
-            <Button Text="Consultar equipo" Command="{Binding TeamCommand}"  />
-            <Button Text="Registro de personas" Command="{Binding PersonasCommand}" Style="{StaticResource SecondaryButton}" />
-            <Button Text="Cerrar sesión" Command="{Binding SignOutCommand}" Style="{StaticResource SecondaryButton}" />
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="14" MaximumWidthRequest="{StaticResource ContentWidth}">
+            <views:BrandHeader Title="Supervisión" Subtitle="{Binding Greeting}" />
+            <views:AdaptiveColumns SecondaryOnLeft="True" PrimaryWeight="3" SecondaryWeight="1.3">
+                <VerticalStackLayout Spacing="16">
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="14">
+                            <Label Text="Estado de los sitios" Style="{StaticResource Section}" />
+                            <Label Text="{Binding SiteSummary}" FontSize="26" FontAttributes="Bold" />
+                            <Button Text="Consultar sitios activos e inactivos" ImageSource="nc_site.png"
+                                    Command="{Binding RefreshIndicatorsCommand}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
+                        </VerticalStackLayout>
+                    </Border>
+                    <ActivityIndicator IsVisible="{Binding IsBusy}" IsRunning="{Binding IsBusy}" />
+                    <Label Text="{Binding Message}" Style="{StaticResource Feedback}" />
+                </VerticalStackLayout>
+                <Border Style="{StaticResource Rail}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Gestión de asistencia" Style="{StaticResource Section}" />
+                        <Button Text="Administrar sitios" ImageSource="nc_site.png" Command="{Binding SitesCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Text="Consultar equipo" ImageSource="nc_team.png" Command="{Binding TeamCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Text="Reporte de asistencia" ImageSource="nc_report.png" Command="{Binding ReportCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Text="Registro de personas" ImageSource="nc_team.png" Command="{Binding PersonasCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Text="Cerrar sesión" Command="{Binding SignOutCommand}" Style="{StaticResource SecondaryButton}" />
+                    </VerticalStackLayout>
+                </Border>
+            </views:AdaptiveColumns>
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

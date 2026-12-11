@@ -9,24 +9,35 @@
         <views:ScreenLifecycle />
     </ContentPage.Behaviors>
     <ScrollView>
-        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
-            <Label Text="{Binding Title}" Style="{StaticResource Heading}" />
-            <Border Style="{StaticResource Card}">
-                <VerticalStackLayout Spacing="10">
-                    <Image Source="{Binding Preview}" IsVisible="{Binding HasPhoto}" HeightRequest="200" Aspect="AspectFit" />
-                    <Button Text="Tomar selfie" Command="{Binding PhotoCommand}" />
-                    <Label Text="{Binding PositionText}" />
-                    <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
-                           Style="{StaticResource SecondaryText}" />
-                    <Button Text="Actualizar ubicación" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
-                    <Label Text="Observación" Style="{StaticResource Section}" />
-                    <Editor Text="{Binding Observation}" Placeholder="Obligatoria si estás fuera de la geocerca"
-                            MaxLength="300" AutoSize="TextChanges" MinimumHeightRequest="65" />
-                </VerticalStackLayout>
-            </Border>
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="{StaticResource PageSpacing}" MaximumWidthRequest="{StaticResource ContentWidth}">
+            <views:BrandHeader Title="{Binding Title}" Subtitle="Selfie y ubicación" />
+            <views:AdaptiveColumns PrimaryWeight="1" SecondaryWeight="1">
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Selfie de asistencia" Style="{StaticResource Section}" />
+                        <Image Source="{Binding Preview}" IsVisible="{Binding HasPhoto}" HeightRequest="200" Aspect="AspectFit"
+                               SemanticProperties.Description="Vista previa de la selfie de asistencia" />
+                        <Button Text="Tomar selfie" ImageSource="nc_camera.png" Command="{Binding PhotoCommand}"
+                                Style="{StaticResource SecondaryButton}" />
+                    </VerticalStackLayout>
+                </Border>
+                <Border Style="{StaticResource Card}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Ubicación y geocerca" Style="{StaticResource Section}" />
+                        <Label Text="{Binding PositionText}" />
+                        <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
+                               Style="{StaticResource SecondaryText}" />
+                        <Button Text="Actualizar ubicación" ImageSource="nc_pin.png" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Label Text="Observación" Style="{StaticResource Section}" />
+                        <Editor Text="{Binding Observation}" Placeholder="Obligatoria si estás fuera de la geocerca"
+                                MaxLength="300" AutoSize="TextChanges" MinimumHeightRequest="65"
+                                SemanticProperties.Description="Observación de la marcación" />
+                    </VerticalStackLayout>
+                </Border>
+            </views:AdaptiveColumns>
             <Button Text="Confirmar marcación" Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasPhoto}" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
+            <Label Text="{Binding Message}" Style="{StaticResource Feedback}" SemanticProperties.Description="{Binding Message}" />
             <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
                     Style="{StaticResource SecondaryButton}" />
         </VerticalStackLayout>

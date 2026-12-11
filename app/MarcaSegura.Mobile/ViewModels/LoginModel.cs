@@ -13,6 +13,8 @@ public sealed partial class LoginModel(
     [ObservableProperty] private string password = "";
     [ObservableProperty] private bool hidePassword = true;
 
+    internal Task<bool> IsApiAvailableAsync() => api.IsAvailableAsync();
+
     [RelayCommand]
     private void TogglePassword() => HidePassword = !HidePassword;
 
@@ -25,11 +27,13 @@ public sealed partial class LoginModel(
             return;
         }
 
+#if !MARCASEGURA_WINDOWS_PREVIEW
         if (connectivity.NetworkAccess != NetworkAccess.Internet)
         {
             Message = "Necesitas Internet para iniciar sesión.";
             return;
         }
+#endif
 
         var login = await api.LoginAsync(new LoginRequest(User.Trim(), Password));
         Password = "";
@@ -44,37 +48,60 @@ public sealed partial class LoginModel(
         if (state.Current is not null)
             return;
 
-        Session? saved;
-        try { saved = await state.ReadAsync(); }
-        catch (Exception ex) when (ex is System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException)
+        StoredSession? snapshot;
+        try { snapshot = await state.ReadStoredAsync(); }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or System.Security.Cryptography.CryptographicException or FormatException)
         {
             await state.EndAsync();
             Message = "Inicia sesión para recuperar el acceso.";
             return;
         }
 
-        if (saved is null)
+        if (snapshot is null)
             return;
 
+        var saved = snapshot.Value;
         if (saved.Login.Vencimiento <= DateTimeOffset.UtcNow)
         {
-            await state.EndAsync();
+            await state.EndAsync(saved.Login.Token);
             Message = "La sesión venció. Inicia sesión de nuevo.";
             return;
         }
 
+        if (!CachedSessionToken.Matches(saved, DateTimeOffset.UtcNow))
+        {
+            await state.EndAsync(saved.Login.Token);
+            Message = "La sesión guardada no es válida. Inicia sesión de nuevo.";
+            return;
+        }
+
+        PerfilResponse? validatedProfile = null;
         if (connectivity.NetworkAccess == NetworkAccess.Internet)
         {
-            try { saved = saved with { Profile = await api.ProfileAsync(saved.Login.Token) }; }
+            try { validatedProfile = await api.ProfileAsync(saved.Login.Token); }
             catch (Exception ex) when (Feedback.IsTemporary(ex)) { }
-            catch (ApiException ex) when (ex.Status == HttpStatusCode.NotFound)
+            catch (ApiException ex) when (ex.Status is HttpStatusCode.Unauthorized or HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
             {
-                await state.EndAsync();
-                throw;
+                await state.EndAsync(saved.Login.Token);
+                Message = "La API rechazó la sesión. Inicia sesión de nuevo.";
+                return;
             }
         }
 
-        await state.SaveAsync(saved);
-        await navigation.HomeAsync();
+        if (snapshot.RequiresOnlineValidation && validatedProfile is null)
+        {
+            Message = "Conéctate una vez para validar la sesión de la versión anterior.";
+            return;
+        }
+
+        if (!CachedSessionToken.Matches(saved with { Profile = validatedProfile ?? saved.Profile }, DateTimeOffset.UtcNow))
+        {
+            await state.EndAsync(saved.Login.Token);
+            Message = "La sesión guardada dejó de ser válida. Inicia sesión de nuevo.";
+            return;
+        }
+
+        if (await state.ActivateStoredAsync(snapshot, validatedProfile))
+            await navigation.HomeAsync();
     });
 }

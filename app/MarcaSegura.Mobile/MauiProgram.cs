@@ -1,6 +1,10 @@
 ﻿using MarcaSegura.Mobile.Services;
 using MarcaSegura.Mobile.ViewModels;
 using MarcaSegura.Mobile.Views;
+using CommunityToolkit.Maui;
+#if ANDROID
+using Plugin.LocalNotification;
+#endif
 
 namespace MarcaSegura.Mobile;
 
@@ -8,7 +12,10 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        var builder = MauiApp.CreateBuilder().UseMauiApp<App>();
+        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit();
+#if ANDROID
+        builder.UseLocalNotification();
+#endif
         builder.Services.AddSingleton(SecureStorage.Default);
         builder.Services.AddSingleton(Connectivity.Current);
         builder.Services.AddSingleton<SessionState>();
@@ -22,15 +29,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDeviceCapture, DeviceCapture>();
         builder.Services.AddSingleton<Navigation>();
         builder.Services.AddSingleton<ILoginNavigation>(sp => sp.GetRequiredService<Navigation>());
-        builder.Services.AddSingleton(sp => new HttpClient(new AuthHandler(sp.GetRequiredService<SessionState>())
-        {
-            InnerHandler = new HttpClientHandler { AllowAutoRedirect = false }
-        })
-        {
-            BaseAddress = ApiConfiguration.BaseAddress,
-            Timeout = TimeSpan.FromSeconds(20)
-        });
-        builder.Services.AddSingleton<ApiClient>();
+        builder.Services.AddAttendanceApi();
         builder.Services.AddSingleton<AppShell>();
         builder.Services.AddTransient<LoginModel>();
         builder.Services.AddTransient<HomeModel>();

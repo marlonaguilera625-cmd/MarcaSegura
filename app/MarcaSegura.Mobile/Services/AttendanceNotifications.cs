@@ -1,11 +1,21 @@
 using Asistencia.Application;
 using Asistencia.Domain;
+#if ANDROID
+using Plugin.LocalNotification;
+using Plugin.LocalNotification.Core.Models;
+#endif
 
 namespace MarcaSegura.Mobile.Services;
 
-public sealed partial class AttendanceNotifications
+public sealed class AttendanceNotifications
 {
     private const string Preference = "asistencia.recordatorios";
+#if ANDROID
+    private readonly SemaphoreSlim reminders = new(1);
+    private const int EntryReminder = 1;
+    private const int ExitReminder = 2;
+    private const int SyncResult = 3;
+#endif
 
     public async Task EnableAsync()
     {
@@ -13,7 +23,7 @@ public sealed partial class AttendanceNotifications
         if (OperatingSystem.IsAndroidVersionAtLeast(33)
             && await Permissions.RequestAsync<NotificationPermission>() != PermissionStatus.Granted)
             throw new PermissionException("Permite las notificaciones para recibir recordatorios y resultados de sincronización.");
-        if (!AndroidNotifications.NotificationsEnabled)
+        if (!await LocalNotificationCenter.Current.AreNotificationsEnabled())
             throw new PermissionException("Activa las notificaciones de Marca Segura desde Ajustes.");
         Preferences.Default.Set(Preference, true);
 #else
@@ -22,41 +32,65 @@ public sealed partial class AttendanceNotifications
 #endif
     }
 
-    public void Schedule(SitioResponse? site, bool openShift)
+    public async Task ScheduleAsync(SitioResponse? site, bool openShift)
     {
 #if ANDROID
-        Cancel();
-        if (site is not { Activo: true } || !Enabled)
-            return;
+        await reminders.WaitAsync();
+        try
+        {
+            var center = LocalNotificationCenter.Current;
+            center.Cancel(EntryReminder, ExitReminder);
+            if (site is not { Activo: true } || !await EnabledAsync())
+                return;
 
-        var now = DateTime.UtcNow;
-        var today = DateOnly.FromDateTime(HoraHonduras.Local(now));
-        var start = HoraHonduras.InicioUtc(today).Add(site.HoraEntrada.ToTimeSpan()).AddMinutes(-10);
-        AndroidNotifications.Remind(1, start > now ? start : start.AddDays(1), repeat: true);
-        var end = HoraHonduras.InicioUtc(today).Add(site.HoraSalida.ToTimeSpan());
-        if (openShift && end > now)
-            AndroidNotifications.Remind(2, end, repeat: false);
+            var now = DateTime.UtcNow;
+            var today = DateOnly.FromDateTime(HoraHonduras.Local(now));
+            var start = HoraHonduras.InicioUtc(today).Add(site.HoraEntrada.ToTimeSpan()).AddMinutes(-10);
+            var scheduled = await center.Show(new NotificationRequest
+            {
+                NotificationId = EntryReminder,
+                Title = "Entrada",
+                Description = "Tu horario de entrada comienza en 10 minutos.",
+                Schedule = { NotifyTime = start > now ? start : start.AddDays(1), RepeatType = NotificationRepeat.Daily }
+            });
+            var end = HoraHonduras.InicioUtc(today).Add(site.HoraSalida.ToTimeSpan());
+            if (openShift && end > now)
+                scheduled &= await center.Show(new NotificationRequest
+                {
+                    NotificationId = ExitReminder,
+                    Title = "Salida",
+                    Description = "Es hora de registrar tu salida.",
+                    Schedule = { NotifyTime = end }
+                });
+            if (!scheduled)
+                throw new InvalidOperationException("Android no pudo programar todos los recordatorios.");
+        }
+        finally { reminders.Release(); }
+#else
+        await Task.CompletedTask;
 #endif
     }
 
-    public void Cancel()
+    public Task CancelAsync() => ScheduleAsync(null, false);
+
+    public async Task ReportAsync(int sent, int rejected)
     {
 #if ANDROID
-        AndroidNotifications.Cancel(1);
-        AndroidNotifications.Cancel(2);
+        if (await EnabledAsync())
+            await LocalNotificationCenter.Current.Show(new NotificationRequest
+            {
+                NotificationId = SyncResult,
+                Title = "Sincronización de asistencia",
+                Description = $"Enviadas: {sent}. Rechazadas: {rejected}."
+            });
+#else
+        await Task.CompletedTask;
 #endif
     }
 
-    public void Report(int sent, int rejected)
-    {
 #if ANDROID
-        if (Enabled)
-            AndroidNotifications.Show(3, "Sincronización de asistencia", $"Enviadas: {sent}. Rechazadas: {rejected}.");
-#endif
-    }
-
-#if ANDROID
-    private static bool Enabled => Preferences.Default.Get(Preference, false) && AndroidNotifications.NotificationsEnabled;
+    private static async Task<bool> EnabledAsync() =>
+        Preferences.Default.Get(Preference, false) && await LocalNotificationCenter.Current.AreNotificationsEnabled();
 
     private sealed class NotificationPermission : Permissions.BasePlatformPermission
     {

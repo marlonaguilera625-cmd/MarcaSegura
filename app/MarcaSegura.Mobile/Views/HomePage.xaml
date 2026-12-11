@@ -9,39 +9,54 @@
         <views:ScreenLifecycle />
     </ContentPage.Behaviors>
     <ScrollView>
-        <VerticalStackLayout Padding="22,24,22,32" Spacing="16" MaximumWidthRequest="640">
-            <Label Text="{Binding Employee}" Style="{StaticResource Heading}" />
-            <VerticalStackLayout Spacing="14" IsVisible="{Binding IsEmployee}">
-                <Border Style="{StaticResource Card}">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Hora de Honduras" Style="{StaticResource SecondaryText}" />
-                        <Label Text="{Binding Clock}" FontSize="48" FontAttributes="Bold" />
-                        <Label Text="{Binding Site}" Style="{StaticResource Section}" />
-                        <Label Text="{Binding SiteAddress}" Style="{StaticResource SecondaryText}" />
-                        <Label Text="{Binding Schedule}" Style="{StaticResource SecondaryText}" />
+        <VerticalStackLayout Padding="{StaticResource PagePadding}" Spacing="{StaticResource PageSpacing}" MaximumWidthRequest="{StaticResource ContentWidth}">
+            <views:BrandHeader Title="{Binding Employee}" Subtitle="Asistencia" />
+            <views:AdaptiveColumns SecondaryOnLeft="True" PrimaryWeight="3" SecondaryWeight="1.25">
+                <VerticalStackLayout Spacing="16" IsVisible="{Binding IsEmployee}">
+                    <views:AdaptiveColumns Breakpoint="650" PrimaryWeight="1" SecondaryWeight="1">
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Hora de Honduras" Style="{StaticResource SecondaryText}" />
+                                <Label Text="{Binding Clock}" FontSize="42" FontAttributes="Bold" />
+                                <Label Text="{Binding Site}" Style="{StaticResource Section}" />
+                                <Label Text="{Binding SiteAddress}" Style="{StaticResource SecondaryText}" />
+                                <Label Text="{Binding Schedule}" Style="{StaticResource SecondaryText}" />
+                            </VerticalStackLayout>
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <VerticalStackLayout Spacing="8">
+                                <Label Text="Ubicación y geocerca" Style="{StaticResource Section}" />
+                                <Label Text="{Binding Distance}" />
+                                <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
+                                       Style="{StaticResource SecondaryText}" />
+                                <Button Text="Actualizar ubicación" ImageSource="nc_pin.png" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
+                                <Button Text="Ver sitio en mapa" ImageSource="nc_pin.png" Command="{Binding MapCommand}" Style="{StaticResource SecondaryButton}" />
+                            </VerticalStackLayout>
+                        </Border>
+                    </views:AdaptiveColumns>
+                    <Button Text="{Binding Action}" Command="{Binding MarkCommand}" IsEnabled="{Binding CanMark}" />
+                    <Border Style="{StaticResource Card}">
+                        <VerticalStackLayout Spacing="10">
+                            <Label Text="Sincronización y recordatorios" Style="{StaticResource Section}" />
+                            <Label x:Name="ConnectivityStatus" Style="{StaticResource SecondaryText}" />
+                            <Button Text="Sincronizar ahora" ImageSource="nc_sync.png" Command="{Binding SyncCommand}" Style="{StaticResource SecondaryButton}" />
+                            <Button Text="Habilitar recordatorios" ImageSource="nc_bell.png" Command="{Binding EnableRemindersCommand}" Style="{StaticResource SecondaryButton}" />
+                        </VerticalStackLayout>
+                    </Border>
+                </VerticalStackLayout>
+                <Border Style="{StaticResource Rail}" IsVisible="{Binding IsEmployee}">
+                    <VerticalStackLayout Spacing="10">
+                        <Label Text="Mi asistencia" Style="{StaticResource Section}" />
+                        <Button Text="Mi historial" ImageSource="nc_history.png" Command="{Binding HistoryCommand}" Style="{StaticResource SecondaryButton}" />
+                        <Button Text="Registro de personas" ImageSource="nc_team.png" Command="{Binding PersonasCommand}" Style="{StaticResource SecondaryButton}" />
                     </VerticalStackLayout>
                 </Border>
-                <Border Style="{StaticResource Card}">
-                    <VerticalStackLayout Spacing="8">
-                        <Label Text="Ubicación actual" Style="{StaticResource Section}" />
-                        <Label Text="{Binding Distance}" />
-                        <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
-                               Style="{StaticResource SecondaryText}" />
-                        <Button Text="Actualizar ubicación" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
-                        <Button Text="Ver sitio en mapa" Command="{Binding MapCommand}" Style="{StaticResource SecondaryButton}" />
-                    </VerticalStackLayout>
-                </Border>
-                <Button Text="{Binding Action}" Command="{Binding MarkCommand}" IsEnabled="{Binding CanMark}" />
-                <Button Text="Mi historial" Command="{Binding HistoryCommand}" Style="{StaticResource SecondaryButton}" />
-                <Button Text="Registro de personas" Command="{Binding PersonasCommand}" Style="{StaticResource SecondaryButton}" />
-                <Button Text="Sincronizar ahora" Command="{Binding SyncCommand}" Style="{StaticResource SecondaryButton}" />
-                <Button Text="Habilitar recordatorios" Command="{Binding EnableRemindersCommand}" Style="{StaticResource SecondaryButton}" />
-            </VerticalStackLayout>
-            <Button Text="Cerrar sesión" Command="{Binding SignOutCommand}" Style="{StaticResource SecondaryButton}" />
+            </views:AdaptiveColumns>
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
-            <Label Text="{Binding Message}" Style="{StaticResource SecondaryText}" SemanticProperties.Description="{Binding Message}" />
+            <Label Text="{Binding Message}" Style="{StaticResource Feedback}" />
             <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"
                     Style="{StaticResource SecondaryButton}" />
+            <Button Text="Cerrar sesión" Command="{Binding SignOutCommand}" Style="{StaticResource SecondaryButton}" HorizontalOptions="Start" />
         </VerticalStackLayout>
     </ScrollView>
 </ContentPage>

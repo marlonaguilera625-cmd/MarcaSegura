@@ -14,6 +14,11 @@ public sealed partial class ApiClient
     public Task<SitioResponse> UpdateSiteAsync(string token, int id, ActualizarSitioRequest site) =>
         SendAsync<SitioResponse>(HttpMethod.Put, $"api/sitios/{id}", token, site);
 
+    public async Task DeleteSiteAsync(string token, int id)
+    {
+        using var response = await SendAsync(HttpMethod.Delete, $"api/sitios/{id}", token);
+    }
+
     public Task<PaginaEquipo> TeamAsync(string token, ConsultaEquipo filters)
     {
         var query = new List<string> { $"page={filters.Page}", $"pageSize={filters.PageSize}" };

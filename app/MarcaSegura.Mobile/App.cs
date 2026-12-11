@@ -19,12 +19,22 @@ public sealed class App : Application
         Resources.MergedDictionaries.Add(new Resources.Styles());
         session.Ended += () =>
         {
-            notifications.Cancel();
+            _ = UpdateNotificationsAsync(notifications.CancelAsync);
             _ = navigation.LoginAsync();
         };
         Connectivity.Current.ConnectivityChanged += OnConnectivityChanged;
-        sync.Completed += notifications.Report;
+        sync.Completed += (sent, rejected) => _ = UpdateNotificationsAsync(() => notifications.ReportAsync(sent, rejected));
     }
+
+    private Task UpdateNotificationsAsync(Func<Task> update) => MainThread.InvokeOnMainThreadAsync(async () =>
+    {
+        try { await update(); }
+        catch (Exception ex)
+        {
+            if (shell.CurrentPage?.BindingContext is ScreenModel model)
+                model.Message = Feedback.Message(ex);
+        }
+    });
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
