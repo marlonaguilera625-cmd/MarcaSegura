@@ -9,6 +9,25 @@ namespace MarcaSegura.Mobile.Tests;
 public sealed class BonusFeatureTests
 {
     [Theory]
+    [InlineData(-88.04, 15.50, 100)]
+    [InlineData(179.999, 74.0, 475)]
+    public void RenderedGeofenceClosesAndMaintainsGroundRadius(double longitude, double latitude, double radius)
+    {
+        var ring = GeofenceGeometry.Ring(longitude, latitude, radius);
+        Assert.Equal(73, ring.Length);
+        Assert.Equal(ring[0], ring[^1]);
+        Assert.All(ring, vertex =>
+        {
+            const double degrees = Math.PI / 180;
+            var a = Math.Pow(Math.Sin((vertex.Latitude - latitude) * degrees / 2), 2)
+                + Math.Cos(latitude * degrees) * Math.Cos(vertex.Latitude * degrees)
+                * Math.Pow(Math.Sin((vertex.Longitude - longitude) * degrees / 2), 2);
+            var groundDistance = 2 * GeofenceGeometry.EarthRadiusMeters * Math.Asin(Math.Sqrt(a));
+            Assert.InRange(groundDistance, radius - 0.001, radius + 0.001);
+        });
+    }
+
+    [Theory]
     [InlineData("Ana, \"Méndez\"", "\"Ana, \"\"Méndez\"\"\"")]
     [InlineData("  =2+2", "\"'  =2+2\"")]
     [InlineData("@SUM(A1)", "\"'@SUM(A1)\"")]

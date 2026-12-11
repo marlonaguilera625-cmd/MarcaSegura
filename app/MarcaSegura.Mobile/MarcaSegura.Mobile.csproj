@@ -11,7 +11,7 @@
     <ApplicationTitle>MarcaSegura | NovaCapital</ApplicationTitle>
     <ApplicationId>com.marcasegura.mobile</ApplicationId>
     <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>6</ApplicationVersion>
+    <ApplicationVersion>7</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
@@ -97,6 +97,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.15" />
     <PackageReference Include="sqlite-net-pcl" Version="1.11.285" />
+    <PackageReference Include="Mapsui.Maui" Version="5.2.0" />
+    <PackageReference Include="Mapsui.Nts" Version="5.2.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../api/Asistencia.Application/Asistencia.Application.csproj" />

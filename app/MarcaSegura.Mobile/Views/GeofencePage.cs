@@ -17,8 +17,16 @@ public sealed class GeofencePage : ContentPage
     private readonly Button refresh = new() { Text = "Actualizar GPS" };
     private readonly ActivityIndicator loading = new();
     private readonly Label note = new() { TextColor = Color.FromArgb("#425671") };
-    private readonly VerticalStackLayout content = new() { Spacing = 16, Padding = 20, MaximumWidthRequest = 1000 };
-    private bool initialized;
+    private readonly ContentView mapHost = new();
+    private readonly Button attribution = new() { Text = "© OpenStreetMap contributors", IsVisible = false };
+    private GraphicsView? diagram;
+    private OpenStreetGeofenceMap? openStreetMap;
+    private bool forceOpenStreetMap;
+    private bool tileError;
+    private bool visible;
+    private Session? mapOwner;
+    private SitioResponse? shownSite;
+    private Position? shownPosition;
 #if ANDROID
     private NativeMap? map;
 #endif
@@ -28,26 +36,54 @@ public sealed class GeofencePage : ContentPage
         this.session = session;
         this.device = device;
         Title = "Mapa y geocerca";
-        var header = new BrandHeader { Title = Title };
         refresh.Clicked += async (_, _) => await RefreshAsync();
         var external = new Button { Text = "Abrir sitio en mapas" };
         external.Clicked += OpenExternal;
-        content.Add(header);
-        content.Add(status);
-        content.Add(note);
-        content.Add(refresh);
-        content.Add(loading);
-        content.Add(external);
-        Content = new ScrollView { Content = content };
+        attribution.Clicked += OpenAttribution;
+        var footer = new VerticalStackLayout { Spacing = 6, Children = { status, note, refresh, loading, external } };
+#if ANDROID
+        var switchProvider = new Button { Text = "Usar OpenStreetMap", IsVisible = AndroidMapAvailable() };
+        switchProvider.Clicked += (_, _) =>
+        {
+            if (shownSite is null || !ReferenceEquals(session.Current, mapOwner))
+                return;
+            forceOpenStreetMap = true;
+            switchProvider.IsVisible = false;
+            RenderSite(shownSite, shownPosition);
+        };
+        footer.Add(switchProvider);
+#endif
+        var viewport = new Grid
+        {
+            RowDefinitions = { new RowDefinition(GridLength.Star), new RowDefinition(GridLength.Auto), new RowDefinition(GridLength.Auto) },
+            Padding = 14,
+            RowSpacing = 10
+        };
+        viewport.Add(mapHost);
+        Grid.SetRow(attribution, 1);
+        viewport.Add(attribution);
+        var controls = new ScrollView { Content = footer, MaximumHeightRequest = 195 };
+        Grid.SetRow(controls, 2);
+        viewport.Add(controls);
+        Content = viewport;
     }
 
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        if (initialized)
-            return;
-        initialized = true;
-        await RefreshAsync();
+        visible = true;
+        Connectivity.Current.ConnectivityChanged += NetworkChanged;
+        if (shownSite is null || !ReferenceEquals(session.Current, mapOwner))
+            await RefreshAsync();
+        else
+            UpdateProviderNote();
+    }
+
+    protected override void OnDisappearing()
+    {
+        visible = false;
+        Connectivity.Current.ConnectivityChanged -= NetworkChanged;
+        base.OnDisappearing();
     }
 
     private SitioResponse? AssignedSite =>
@@ -60,10 +96,12 @@ public sealed class GeofencePage : ContentPage
             return;
         if (AssignedSite is not { } site)
         {
+            mapHost.Content = null;
             status.Text = "Se requiere un sitio asignado activo.";
             return;
         }
 
+        mapOwner = session.Current;
         refresh.IsEnabled = false;
         loading.IsRunning = true;
         status.Text = $"Buscando ubicación · Radio de {site.RadioMetros:N0} m";
@@ -71,8 +109,11 @@ public sealed class GeofencePage : ContentPage
         {
             RenderSite(site, null);
             var position = await device.LocateAsync(site);
-            if (AssignedSite?.Id != site.Id)
+            if (!ReferenceEquals(session.Current, mapOwner) || AssignedSite?.Id != site.Id)
+            {
+                mapHost.Content = null;
                 return;
+            }
             status.Text = $"{(position.Inside ? "Dentro de zona" : "Fuera de zona")} · {position.Distance:N0} m del sitio · Precisión {position.Accuracy:N0} m · Radio {site.RadioMetros:N0} m";
             RenderSite(site, position);
         }
@@ -89,23 +130,99 @@ public sealed class GeofencePage : ContentPage
 
     private void RenderSite(SitioResponse site, Position? position)
     {
-#if ANDROID
-        if (!AndroidMapAvailable(out var reason))
+        shownSite = site;
+        shownPosition = position;
+        try
         {
-            note.Text = reason;
-            RenderDiagram(site, position);
+            RenderMap(site, position);
+        }
+        catch (Exception)
+        {
+            RenderDiagram(site, position, "Mapa no disponible. Se muestra un esquema de la geocerca.");
+        }
+    }
+
+    private void RenderMap(SitioResponse site, Position? position)
+    {
+        if (Connectivity.Current.NetworkAccess != NetworkAccess.Internet)
+        {
+            RenderDiagram(site, position, "Sin Internet. El GPS y la geocerca se muestran en el esquema local.");
             return;
         }
+#if ANDROID
+        if (!forceOpenStreetMap && AndroidMapAvailable())
+        {
+            RenderNativeMap(site, position);
+            UpdateProviderNote();
+            return;
+        }
+#endif
+        attribution.IsVisible = true;
+        if (openStreetMap is null)
+        {
+            openStreetMap = new OpenStreetGeofenceMap(() => Dispatcher.Dispatch(() =>
+            {
+                tileError = true;
+                if (visible)
+                    UpdateProviderNote();
+            }));
+            openStreetMap.SizeChanged += (_, _) =>
+            {
+                if (openStreetMap.Width > 0 && openStreetMap.Height > 0 && shownSite is { } loaded &&
+                    ReferenceEquals(openStreetMap, mapHost.Content) && ReferenceEquals(session.Current, mapOwner))
+                    RenderSite(loaded, shownPosition);
+            };
+        }
+        mapHost.Content = openStreetMap;
+        openStreetMap.ShowSite(site, position);
+        UpdateProviderNote();
+    }
 
-        note.Text = Connectivity.Current.NetworkAccess == NetworkAccess.Internet
-            ? site.Nombre
-            : $"{site.Nombre} · Los mosaicos pueden faltar sin conexión.";
+    private void RenderDiagram(SitioResponse site, Position? position, string message)
+    {
+        diagram ??= new GraphicsView();
+        diagram.Drawable = new GeofenceDiagram(site, position);
+        mapHost.Content = diagram;
+        diagram.Invalidate();
+        attribution.IsVisible = false;
+        note.Text = message;
+    }
+
+    private void NetworkChanged(object? sender, ConnectivityChangedEventArgs args) => Dispatcher.Dispatch(() =>
+    {
+        if (visible && shownSite is { } site && ReferenceEquals(session.Current, mapOwner))
+        {
+            tileError = false;
+            RenderSite(site, shownPosition);
+        }
+    });
+
+    private void UpdateProviderNote()
+    {
+        if (ReferenceEquals(mapHost.Content, diagram) && diagram is not null)
+            return;
+        var provider = attribution.IsVisible ? "OpenStreetMap · Azul: sitio · Verde: empleado" : "Google Maps";
+        note.Text = tileError && attribution.IsVisible
+                ? $"{provider}. Algunos mosaicos no se pudieron cargar."
+                : provider;
+    }
+
+    private async void OpenAttribution(object? sender, EventArgs args)
+    {
+        try { await Launcher.Default.OpenAsync(new Uri(OpenStreetGeofenceMap.AttributionUrl)); }
+        catch (Exception) { status.Text = "No se pudo abrir la licencia de OpenStreetMap."; }
+    }
+
+#if ANDROID
+    private void RenderNativeMap(SitioResponse site, Position? position)
+    {
         if (map is null)
         {
-            map = new NativeMap { HeightRequest = 380, IsShowingUser = false };
+            map = new NativeMap { IsShowingUser = false, IsScrollEnabled = true, IsZoomEnabled = true };
             SemanticProperties.SetDescription(map, "Mapa con sitio asignado, geocerca y posición del empleado");
-            content.Insert(1, map);
         }
+        mapHost.Content = map;
+        attribution.IsVisible = false;
         var center = new Location(site.Latitud, site.Longitud);
         map.Pins.Clear();
         map.MapElements.Clear();
@@ -122,54 +239,24 @@ public sealed class GeofencePage : ContentPage
             map.Pins.Add(new Pin { Label = "Ubicación actual", Location = position.Location, Type = PinType.Generic });
         var radius = Math.Clamp(Math.Max(site.RadioMetros, position?.Distance ?? 0) * 1.3, 100, 19_000_000);
         map.MoveToRegion(MapSpan.FromCenterAndRadius(center, Distance.FromMeters(radius)));
-#else
-        note.Text = $"{site.Nombre} · Consulta el radio y la precisión aquí o abre el sitio en la aplicación de mapas del equipo.";
-        RenderDiagram(site, position);
-#endif
     }
 
-    private GraphicsView? diagram;
-
-    private void RenderDiagram(SitioResponse site, Position? position)
-    {
-        if (diagram is null)
-        {
-            diagram = new GraphicsView { HeightRequest = 260 };
-            SemanticProperties.SetDescription(diagram, "Esquema de la geocerca del sitio y la ubicación relativa del empleado");
-            content.Insert(1, diagram);
-        }
-        diagram.Drawable = new GeofenceDiagram(site, position);
-        diagram.Invalidate();
-    }
-
-#if ANDROID
-    private static bool AndroidMapAvailable(out string reason)
+    private static bool AndroidMapAvailable()
     {
         var context = Android.App.Application.Context;
         var manager = context.PackageManager!;
         try
         {
-            var playServices = manager.GetApplicationInfo("com.google.android.gms", Android.Content.PM.PackageInfoFlags.MetaData);
-            if (playServices?.Enabled != true)
-            {
-                reason = "Google Play Services está deshabilitado. Puedes consultar la geocerca y abrir un mapa externo.";
+            if (Android.Gms.Common.GoogleApiAvailability.Instance?.IsGooglePlayServicesAvailable(context) != 0)
                 return false;
-            }
             var application = manager.GetApplicationInfo(context.PackageName!, Android.Content.PM.PackageInfoFlags.MetaData);
             var key = application?.MetaData?.GetString("com.google.android.geo.API_KEY");
-            if (string.IsNullOrWhiteSpace(key) || key == "UNCONFIGURED")
-            {
-                reason = "La clave del mapa integrado no está configurada. Puedes abrir el mapa externo.";
-                return false;
-            }
+            return !string.IsNullOrWhiteSpace(key) && key != "UNCONFIGURED";
         }
         catch (Android.Content.PM.PackageManager.NameNotFoundException)
         {
-            reason = "Google Play Services no está disponible. Puedes consultar la geocerca y abrir un mapa externo.";
             return false;
         }
-        reason = "";
-        return true;
     }
 #endif
 

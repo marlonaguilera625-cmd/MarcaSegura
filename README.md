@@ -3,12 +3,16 @@
 
   # MarcaSegura | NovaCapital
 
-  **Premium 1.0.0 · Sistema corporativo de control de asistencia**
+  **Premium 1.1.0 · Liberación local código 7 · Proyecto académico UCENM**
 
   Proyecto Integrador 5 · Programación para Dispositivos Móviles II · UCENM
 </div>
 
 MarcaSegura conecta una aplicación .NET MAUI para Android y Windows con una API ASP.NET Core y SQL Server. El empleado registra entradas y salidas con ubicación y evidencia fotográfica. El supervisor administra sitios, consulta marcaciones y genera reportes de asistencia.
+
+## Problema y objetivos
+
+El registro manual de asistencia dificulta comprobar horarios, ubicaciones y el seguimiento de incidencias cuando falla la conexión. MarcaSegura centraliza la consulta de supervisión y permite que el empleado registre su jornada con GPS, selfie y confirmación por huella. Sus objetivos son conservar trazabilidad, continuar operando offline y facilitar el análisis mediante reportes CSV.
 
 ## Galería Premium
 
@@ -81,47 +85,48 @@ Al recuperar conectividad, la cola se sincroniza por HTTPS. Los identificadores 
 - Release de producción exige un endpoint HTTPS explícito. La variante Android de defensa usa una CA acotada a `localhost` y el túnel USB de ADB. La vista previa de Windows Debug confía en la CA de defensa solo para `https://localhost:7297`.
 - Mantén la configuración local, contraseñas, claves, keystores, certificados privados y bases de datos fuera de Git. Usa datos sintéticos y evita publicar fotografías identificables o coordenadas sensibles.
 
-## Ejecución
+## Ejecución de la entrega
 
-### En el equipo de defensa
+### Local · modalidad operativa
 
-Abre el acceso directo **NovaCapital - MarcaSegura** desde el escritorio. La copia local `NovaCapital-FINAL-1.0.0` incluye **Iniciar API.cmd** para operar solo el backend. El entorno de defensa conserva el catálogo sintético existente.
+En el equipo de defensa abre `NovaCapital-VERSION-FINAL\02-LOCAL\INICIAR MARCASEGURA.cmd`. Reutiliza la API HTTPS en `localhost:7297` o la inicia con SQL Server LocalDB y la configuración privada de esta estación. Si hay un único Android autorizado por USB, configura `adb reverse tcp:7297 tcp:7297`. Para navegar el mapa OpenStreetMap en Android se requiere Internet. El APK local firmado es Premium 1.1.0 `versionCode 7`. Windows y Android usan la CA de demostración existente acotada a localhost.
 
-En Android, usa la instalación Premium corregida de `com.marcasegura.mobile.demo`. Con el teléfono autorizado y el backend en marcha, ejecuta:
+Para configurar otro equipo, usa el SDK .NET 10, los workloads MAUI, SQL Server y un JDK y SDK Android compatibles. Configura SQL, JWT y TLS mediante variables privadas. Las migraciones y la semilla se aplican a un catálogo sintético autorizado. [Guía técnica](docs/Bono_Extra/README.md)
 
-```powershell
-adb devices -l
-adb reverse tcp:7297 tcp:7297
-adb reverse --list
-```
+### Cloud · aprovisionamiento bloqueado
 
-### Desde el código fuente
+La arquitectura prevista usa Azure App Service Linux F1 con .NET 10, HTTPS e identidad administrada, más una base Azure SQL serverless gratuita con `AutoPause` al agotarse la cuota. El cliente cloud mantiene sus propias sesiones, caché y cola SQLite por endpoint.
 
-Requiere SDK .NET 10 o compatible con ese destino, workloads MAUI de Windows y Android y sus SDK. Para la API configura SQL Server, JWT y HTTPS mediante variables de entorno o User Secrets. Aplica migraciones y semilla solo en un catálogo autorizado de demostración.
+En la suscripción de prueba, East US 2 rechazó F1 por cuota de instancias igual a cero y SQL Server lógico con `RegionDoesNotAllowProvisioning`. El grupo de demostración quedó vacío. No existe URL pública ni artefacto cloud verificado. El script [Publicar-Azure.ps1](docs/Bono_Extra/Publicar-Azure.ps1) comprueba la modalidad gratuita y los controles TLS cuando existe un destino autorizado. [Precios F1](https://azure.microsoft.com/en-us/pricing/details/app-service/linux/) · [Oferta gratuita Azure SQL](https://learn.microsoft.com/en-us/azure/azure-sql/database/free-tier)
 
-```powershell
-dotnet build api/Asistencia.Api/Asistencia.Api.csproj
-dotnet build app/MarcaSegura.Mobile/MarcaSegura.Mobile.csproj -f net10.0-windows10.0.19041.0
-dotnet test app/MarcaSegura.Mobile.Tests/MarcaSegura.Mobile.Tests.csproj
-```
+## Cumplimiento académico
 
-Windows Debug usa por defecto `http://localhost:5073` para desarrollo. Para la vista previa HTTPS de defensa, compila con `-p:MarcaSeguraWindowsPreviewCa=<CA pública DER existente>`. Android Release de defensa usa `-p:MarcaSeguraDemoCa=<CA pública DER existente>`. En producción, configura `MarcaSeguraApiUrl` con el endpoint HTTPS definitivo. Los ejecutables y el APK firmado se conservan en el paquete local.
-
-## Validación comprobada
-
-| Verificación | Resultado |
+| Requisito | Entregable o validación |
 | --- | --- |
-| Compilación de la versión Premium respaldada | Windows Debug, 0 errores y 57 advertencias WinRT. Android Release, 0 errores y 0 advertencias en la compilación anterior al ajuste final de Android. |
-| Regresión móvil anterior al ajuste final | 71/71 pruebas xUnit aprobadas. |
-| Publicación documental | API de demostración con Swagger HTTP 200 por HTTPS. Huawei GLA-LX3 con el paquete instalado `1.0.0`, código 5. |
-| Evidencias actuales | Capturas de los ejecutables aprobados. Los escenarios visibles se identifican en la galería. |
+| F1 · API | Capas Domain, Application, Infrastructure y API. EF Core, reglas de asistencia y OpenAPI. Regresión local de API y SQL aislado comprobada. |
+| F2 · JWT | Cliente HTTP tipado, SecureStorage, roles y manejo de autorización. Inicio de sesión local disponible. |
+| F3 · Dispositivo | Permisos, cámara, selfie Base64, GPS, precisión, ubicación y mapa. El registro académico de personas incorpora cámara y galería. |
+| F4 · Offline | Cola SQLite, recuperación de sesión vigente, sincronización, notificaciones y mensajes. |
+| F5 · Pruebas y entrega | APK código 7 firmado, ejecutable Windows y pruebas documentadas. Esta liberación se conserva en la rama local hasta autorización de publicación. |
+| F6 · Informe | Documentación técnica y anexos académicos de la entrega. |
+| F7 · Defensa | Demostración local preparada. La exposición y defensa individual corresponden a la sesión académica. |
 
+## Bono extra
 
-## Candidata 1.1.0 · Bono extra
+| Requisito | Implementación | Estado |
+| --- | --- | --- |
+| Mapa integrado y geocerca | Mapsui + OpenStreetMap en Huawei y Windows. Ubicación, marcadores, radio, zoom y desplazamiento. MAUI Maps se conserva para Android con Google Play Services y clave. | OpenStreetMap validado físicamente según la línea base confirmada por el operador. La prueba literal de MAUI Maps queda pendiente en otro Android compatible. |
+| Biometría | Confirmación Android antes de persistir la marcación, incluida la operación offline. | Huella aprobada físicamente según confirmación del operador. Los casos negativos están cubiertos por pruebas automatizadas. |
+| CSV y compartir | Reporte diario por empleado, UTF‑8, formato seguro para hojas de cálculo y selector de compartir. | Excel comprobado con datos sintéticos. WhatsApp aprobado según confirmación del operador. |
+| Cloud | Aplicación y base previstas en Azure, con separación de sesiones y datos. | Bloqueado por cuota F1 y restricción regional SQL. |
 
-Trabajo independiente en la rama `feature/bono-extra`. La candidata integra mapa y geocerca en Android con alternativa local, confirmación biométrica y exportación CSV del reporte diario. El despliegue Azure requiere infraestructura habilitada y aceptación desde Android. La galería de 1.0.0 conserva su valor histórico.
+## Evidencias y validación
 
-Consulta el [manual del bono](docs/Bono_Extra/README.md) y la [carpeta de evidencias nuevas](docs/Evidencias_Bono_Extra/).
+- [Galería del bono](docs/Evidencias_Bono_Extra/README.md) · geocerca, precisión GPS y CSV sintético en Excel.
+- [Mapa OpenStreetMap en Huawei](docs/Evidencias_Bono_Extra/05_huawei_openstreetmap_code7.png) · mapa integrado, sitio asignado y círculo de geocerca.
+- [Login Android código 7](docs/Evidencias_Bono_Extra/04_huawei_login_code7.png) · Android 1.1.0 y disponibilidad de la API local.
+- Pruebas anteriores en 1.1.0: 47 de API, 82 móviles y 47 comprobaciones HTTP/SQL aisladas. La candidata mapa código 7 aprobó 15 pruebas focalizadas y compiló para Windows Debug y Android Release. Las advertencias WinRT y AndroidX siguen registradas.
+- Validación final local: iniciador ejecutado, aplicación Windows abierta, Swagger respondió HTTP 200 por HTTPS, túnel 7297 activo y versión 1.1.0 código 7 instalada en el Huawei.
 
 ## Documentación académica
 

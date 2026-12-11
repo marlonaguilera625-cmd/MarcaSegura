@@ -1,8 +1,18 @@
 # Bono extra UCENM · NovaCapital Premium 1.1.0
 
+## Cartografía de la candidata 1.1.0 · versionCode 7
+
+**Asistencia → Mapa y geocerca** usa Microsoft.Maui.Controls.Maps 10.0.110 en Android con Google Play Services operativo y una clave Maps SDK válida. El botón **Usar OpenStreetMap** permite cambiar de proveedor si Google no dibuja el mapa. Huawei GLA-LX3 no tiene instalados Google Play Services ni Play Store. En ese teléfono y en Windows, Mapsui 5.2.0 presenta OpenStreetMap de forma interactiva. El esquema existente se usa sin Internet o si el renderizador falla.
+
+El sitio, el radio y la ubicación proceden del perfil y del lector GPS existente. La posición del empleado, el radio y la geocerca se dibujan localmente sin enviar coordenadas exactas al proveedor. El proveedor recibe los identificadores de los mosaicos necesarios para la vista. El círculo usa el radio configurado en metros y el mapa ajusta el encuadre para el sitio y el empleado. La validación del servidor sigue aplicando las reglas de asistencia.
+
+OpenStreetMap usa HTTPS, atribución visible con enlace, un User-Agent del proyecto y una caché local de siete días. Se solicitan solo mosaicos visibles. Sin Internet se muestra el esquema, sin descarga de áreas para uso offline. Este proveedor comunitario se usa para la defensa académica y no ofrece SLA. [Política de mosaicos de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/)
+
+Para comprobar el APK en el Huawei con el backend local activo, conserva el túnel USB 7297 y habilita Internet para solicitar mosaicos. Abre **Mapa y geocerca**, haz zoom y desplaza el mapa, pulsa **Actualizar GPS** y confirma que se muestran el sitio, el marcador verde del empleado, el círculo, la distancia, la precisión y el estado dentro o fuera de zona. Activa temporalmente el modo avión con Wi-Fi apagado para comprobar que aparece el esquema. Para la validación literal con Google Maps, repite el recorrido en un Android con Google Play Services y compila con `MarcaSeguraMapsKey` fuera de Git. [Mapa de .NET MAUI](https://learn.microsoft.com/en-us/dotnet/maui/user-interface/controls/map?view=net-maui-10.0) [Mapsui 5](https://mapsui.com/v5/)
+
 ## Mapa y biometría
 
-En **Asistencia → Mapa y geocerca** se representa el sitio, su radio y el GPS actual. La app reutiliza la lectura validada de Android y mantiene la decisión de negocio en el servidor. El esquema local muestra la posición relativa cuando faltan Google Play Services o la clave y también está disponible en Windows. El esquema carece de cartografía. Android con Google Play Services usa Microsoft.Maui.Controls.Maps. Los mosaicos dependen de disponibilidad de red y del proveedor.
+En **Asistencia → Mapa y geocerca** se representa el sitio, su radio y el GPS actual. La app reutiliza la lectura validada de Android y mantiene la decisión de negocio en el servidor. Consulta la sección de cartografía para distinguir los proveedores y el esquema sin conexión.
 
 Configura la clave de Maps SDK for Android en la variable de entorno de la sesión de compilación `MarcaSeguraMapsKey`. Restringe la clave a Maps SDK for Android, al paquete `com.marcasegura.mobile.demo` y a la huella SHA-1 del certificado de firma autorizado. El SDK lee la clave del manifiesto del APK, de modo que la restricción por aplicación es necesaria. No publiques el manifiesto compilado con la clave ni guardes sus valores en Git.
 

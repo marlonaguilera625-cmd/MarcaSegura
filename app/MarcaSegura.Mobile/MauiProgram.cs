@@ -2,6 +2,7 @@
 using MarcaSegura.Mobile.ViewModels;
 using MarcaSegura.Mobile.Views;
 using CommunityToolkit.Maui;
+using SkiaSharp.Views.Maui.Controls.Hosting;
 #if ANDROID
 using Plugin.LocalNotification;
 using Microsoft.Maui.Controls.Hosting;
@@ -13,7 +14,7 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
-        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit();
+        var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit().UseSkiaSharp();
 #if ANDROID
         builder.UseLocalNotification();
         builder.UseMauiMaps();
