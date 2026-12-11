@@ -107,7 +107,7 @@ En la suscripción de prueba, East US 2 rechazó F1 por cuota de instancias igua
 | F2 · JWT | Cliente HTTP tipado, SecureStorage, roles y manejo de autorización. Inicio de sesión local disponible. |
 | F3 · Dispositivo | Permisos, cámara, selfie Base64, GPS, precisión, ubicación y mapa. El registro académico de personas incorpora cámara y galería. |
 | F4 · Offline | Cola SQLite, recuperación de sesión vigente, sincronización, notificaciones y mensajes. |
-| F5 · Pruebas y entrega | APK código 7 firmado, ejecutable Windows y pruebas documentadas. Esta liberación se conserva en la rama local hasta autorización de publicación. |
+| F5 · Pruebas y entrega | APK código 7 firmado, ejecutable Windows y pruebas documentadas. Premium 1.1.0 (código 7) está publicada en la rama principal del repositorio. |
 | F6 · Informe | Documentación técnica y anexos académicos de la entrega. |
 | F7 · Defensa | Demostración local preparada. La exposición y defensa individual corresponden a la sesión académica. |
 
@@ -115,17 +115,34 @@ En la suscripción de prueba, East US 2 rechazó F1 por cuota de instancias igua
 
 | Requisito | Implementación | Estado |
 | --- | --- | --- |
-| Mapa integrado y geocerca | Mapsui + OpenStreetMap en Huawei y Windows. Ubicación, marcadores, radio, zoom y desplazamiento. MAUI Maps se conserva para Android con Google Play Services y clave. | OpenStreetMap validado físicamente según la línea base confirmada por el operador. La prueba literal de MAUI Maps queda pendiente en otro Android compatible. |
-| Biometría | Confirmación Android antes de persistir la marcación, incluida la operación offline. | Huella aprobada físicamente según confirmación del operador. Los casos negativos están cubiertos por pruebas automatizadas. |
-| CSV y compartir | Reporte diario por empleado, UTF‑8, formato seguro para hojas de cálculo y selector de compartir. | Excel comprobado con datos sintéticos. WhatsApp aprobado según confirmación del operador. |
+| Mapa integrado y geocerca | Mapsui + OpenStreetMap en Huawei y Windows. Ubicación, marcadores, radio, zoom y desplazamiento. MAUI Maps se conserva para Android con Google Play Services y clave. | OpenStreetMap validado físicamente en el Huawei. Google Maps mediante MAUI Maps queda pendiente de validación en un Android compatible. |
+| Biometría | Confirmación Android antes de persistir la marcación, incluida la operación offline. | Confirmación por huella validada físicamente por el operador. Los casos negativos están cubiertos por pruebas automatizadas. |
+| CSV y compartir | Reporte diario por empleado, UTF‑8, formato seguro para hojas de cálculo y selector de compartir. | Excel comprobado con datos sintéticos. El operador confirmó la compartición mediante WhatsApp. |
 | Cloud | Aplicación y base previstas en Azure, con separación de sesiones y datos. | Bloqueado por cuota F1 y restricción regional SQL. |
+
+## Evidencias visuales — Bono extra Premium 1.1.0
+
+Capturas reales del Huawei y de Excel. El mapa integrado muestra el sitio de demostración y su geocerca de **100 metros**. La captura de confirmación GPS documenta la ubicación por separado.
+
+<table>
+<tr>
+<td align="center"><strong>OpenStreetMap integrado · geocerca de 100 m</strong><br><img src="docs/Evidencias_Bono_Extra/05_huawei_openstreetmap_code7.png" width="280" alt="Mapa interactivo OpenStreetMap con el sitio de demostración y la geocerca de 100 metros"></td>
+<td align="center"><strong>Confirmación y precisión GPS</strong><br><img src="docs/Evidencias_Bono_Extra/03_huawei_confirmacion_gps.png" width="280" alt="Pantalla de confirmación de ubicación y precisión GPS en el Huawei"></td>
+</tr>
+<tr>
+<td align="center"><strong>Inicio de sesión · versión oficial código 7</strong><br><img src="docs/Evidencias_Bono_Extra/04_huawei_login_code7.png" width="280" alt="Inicio de sesión de MarcaSegura Premium 1.1.0 código 7"></td>
+<td align="center"><strong>Vista esquemática de la geocerca</strong><br><img src="docs/Evidencias_Bono_Extra/01_huawei_esquema_geocerca.png" width="280" alt="Vista esquemática de la geocerca en el Huawei"></td>
+</tr>
+<tr>
+<td colspan="2" align="center"><strong>Reporte CSV con datos sintéticos abierto en Microsoft Excel</strong><br><img src="docs/Evidencias_Bono_Extra/02_excel_csv_sintetico.png" width="560" alt="Reporte de asistencia CSV con datos sintéticos abierto en Microsoft Excel"></td>
+</tr>
+</table>
+
+El operador confirmó en el Huawei la autenticación por huella y el uso de WhatsApp para compartir el CSV. No hay capturas publicables disponibles de esas dos pruebas.
 
 ## Evidencias y validación
 
-- [Galería del bono](docs/Evidencias_Bono_Extra/README.md) · geocerca, precisión GPS y CSV sintético en Excel.
-- [Mapa OpenStreetMap en Huawei](docs/Evidencias_Bono_Extra/05_huawei_openstreetmap_code7.png) · mapa integrado, sitio asignado y círculo de geocerca.
-- [Login Android código 7](docs/Evidencias_Bono_Extra/04_huawei_login_code7.png) · Android 1.1.0 y disponibilidad de la API local.
-- Pruebas anteriores en 1.1.0: 47 de API, 82 móviles y 47 comprobaciones HTTP/SQL aisladas. La candidata mapa código 7 aprobó 15 pruebas focalizadas y compiló para Windows Debug y Android Release. Las advertencias WinRT y AndroidX siguen registradas.
+- Pruebas anteriores en 1.1.0: 47 de API, 82 móviles y 47 comprobaciones HTTP/SQL aisladas. La versión código 7 con mapa integrado aprobó 15 pruebas focalizadas y compiló para Windows Debug y Android Release. Las advertencias WinRT y AndroidX siguen registradas.
 - Validación final local: iniciador ejecutado, aplicación Windows abierta, Swagger respondió HTTP 200 por HTTPS, túnel 7297 activo y versión 1.1.0 código 7 instalada en el Huawei.
 
 ## Documentación académica
