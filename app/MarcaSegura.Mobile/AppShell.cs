@@ -11,6 +11,7 @@ public sealed class AppShell : Shell
         AddRoot("marcar", "Asistencia", () => services.GetRequiredService<HomePage>());
         AddRoot("supervisor", "Supervisión", () => services.GetRequiredService<SupervisorPage>());
         Routing.RegisterRoute("confirmar", typeof(ConfirmationPage));
+        Routing.RegisterRoute("geocerca", typeof(GeofencePage));
         Routing.RegisterRoute("historial", typeof(HistoryPage));
         Routing.RegisterRoute("personas", typeof(PersonasPage));
         Routing.RegisterRoute("sitios", typeof(SitesPage));

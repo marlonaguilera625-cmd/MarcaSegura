@@ -8,7 +8,7 @@ namespace MarcaSegura.Mobile.ViewModels;
 
 public sealed partial class ConfirmationModel(
     SessionState session, AttendanceStore store, AttendanceSync sync, IDeviceCapture device,
-    Navigation navigation) : ScreenModel, IQueryAttributable
+    Navigation navigation, IAttendanceConfirmation biometric) : ScreenModel, IQueryAttributable
 {
     private SitioResponse? site;
     private TipoMarcacion type;
@@ -84,6 +84,20 @@ public sealed partial class ConfirmationModel(
 
         var point = await ReadPositionAsync();
         var observation = AttendanceStore.ValidateObservation(Observation, point.Inside);
+        if (biometric.IsRequired && await biometric.ConfirmAsync() is var confirmation
+            && confirmation != AttendanceConfirmationResult.Confirmed)
+        {
+            Message = confirmation switch
+            {
+                AttendanceConfirmationResult.Cancelled => "Confirmación biométrica cancelada.",
+                AttendanceConfirmationResult.Rejected => "La huella no se reconoció. Inténtalo nuevamente.",
+                AttendanceConfirmationResult.NotEnrolled => "Registra una huella en los ajustes de Android.",
+                AttendanceConfirmationResult.Locked => "Android bloqueó temporalmente la biometría. Desbloquea el teléfono y vuelve a intentar.",
+                AttendanceConfirmationResult.Unavailable => "La biometría segura no está disponible en este dispositivo.",
+                _ => "No fue posible verificar tu huella."
+            };
+            return;
+        }
         if (session.Current?.Login.Token != active.Login.Token)
             throw new InvalidOperationException("Tu sesión cambió. Vuelve a iniciar sesión.");
 

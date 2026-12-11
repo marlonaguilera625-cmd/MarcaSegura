@@ -121,6 +121,9 @@ public sealed partial class HomeModel(
     });
 
     [RelayCommand]
+    private Task GeofenceAsync() => RunAsync(() => Shell.Current.GoToAsync("geocerca"));
+
+    [RelayCommand]
     private Task EnableRemindersAsync() => RunAsync(async () =>
     {
         await notifications.EnableAsync();

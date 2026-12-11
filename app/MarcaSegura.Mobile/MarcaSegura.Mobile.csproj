@@ -10,8 +10,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>MarcaSegura | NovaCapital</ApplicationTitle>
     <ApplicationId>com.marcasegura.mobile</ApplicationId>
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
-    <ApplicationVersion>5</ApplicationVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>6</ApplicationVersion>
     <WindowsPackageType>None</WindowsPackageType>
     <MauiEnableXamlCBindingWithSourceCompilation>true</MauiEnableXamlCBindingWithSourceCompilation>
   </PropertyGroup>
@@ -35,12 +35,23 @@
     <MarcaSeguraApiUrl Condition="'$(MarcaSeguraApiUrl)' == ''">https://localhost:7297</MarcaSeguraApiUrl>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(MarcaSeguraCloudDemo)' == 'true'">
+    <ApplicationId>com.marcasegura.mobile.demo</ApplicationId>
+  </PropertyGroup>
+  <Target Name="ValidateCloudDemo" BeforeTargets="PrepareForBuild"
+          Condition="'$(TargetFramework)' == 'net10.0-android' And '$(MarcaSeguraCloudDemo)' == 'true'">
+    <Error Condition="'$(Configuration)' != 'Release' Or '$(MarcaSeguraDemoCa)' != ''"
+           Text="La demo cloud requiere Release con HTTPS de confianza del sistema y sin CA local." />
+  </Target>
+
   <PropertyGroup Condition="'$(Configuration)' == 'Release' And '$(MarcaSeguraDemoCa)' == ''">
     <DefineConstants>$(DefineConstants);MARCASEGURA_PRODUCTION</DefineConstants>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <AndroidManifestPlaceholders>$(AndroidManifestPlaceholders);marcaSeguraNetworkConfig=$(MarcaSeguraNetworkConfig)</AndroidManifestPlaceholders>
+    <AndroidManifestPlaceholders Condition="'$(MarcaSeguraMapsKey)' != ''">$(AndroidManifestPlaceholders);marcaSeguraMapsKey=$(MarcaSeguraMapsKey)</AndroidManifestPlaceholders>
+    <AndroidManifestPlaceholders Condition="'$(MarcaSeguraMapsKey)' == ''">$(AndroidManifestPlaceholders);marcaSeguraMapsKey=UNCONFIGURED</AndroidManifestPlaceholders>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android' And '$(Configuration)' == 'Release' And '$(MarcaSeguraDemoCa)' != ''">
@@ -56,7 +67,7 @@
   </ItemGroup>
 
   <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
-    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationDisplayVersion>1.1.0</ApplicationDisplayVersion>
     <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
     <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
   </PropertyGroup>
@@ -94,6 +105,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <PackageReference Include="Plugin.LocalNotification" Version="14.2.0" />
+    <PackageReference Include="Microsoft.Maui.Controls.Maps" Version="10.0.110" />
+    <PackageReference Include="Xamarin.AndroidX.Biometric" Version="1.1.0.33" />
   </ItemGroup>
   <Target Name="ValidateReleaseApiUrl" BeforeTargets="PrepareForBuild"
           Condition="'$(TargetFramework)' != '' And '$(Configuration)' == 'Release'">

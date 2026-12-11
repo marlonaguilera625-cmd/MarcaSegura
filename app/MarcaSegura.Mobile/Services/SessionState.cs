@@ -17,9 +17,9 @@ internal partial class SessionJson : JsonSerializerContext;
 
 public sealed class SessionState(ISecureStorage storage)
 {
-    private const string LegacyKey = "marca-segura.session.v1";
-    private const string StorageKey = "marca-segura.session.v2";
-    private const string ProofKey = "marca-segura.session.proof.v1";
+    private static readonly string LegacyKey = EnvironmentStorage.ForCurrentApi("marca-segura.session.v1");
+    private static readonly string StorageKey = EnvironmentStorage.ForCurrentApi("marca-segura.session.v2");
+    private static readonly string ProofKey = EnvironmentStorage.ForCurrentApi("marca-segura.session.proof.v1");
     private readonly SemaphoreSlim gate = new(1);
     public Session? Current { get; private set; }
     public event Action? Ended;

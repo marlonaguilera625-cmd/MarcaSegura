@@ -14,6 +14,9 @@ public sealed record PaginaEquipo(IReadOnlyList<MarcaEquipo> Items, int Page, in
 public sealed record EmpleadoReporte(int Id, string Nombre);
 public sealed record ResumenEmpleado(int EmpleadoId, string Empleado, double HorasTrabajadas, int LlegadasTarde, int FueraDeZona);
 
+public sealed record AsistenciaDiaria(int EmpleadoId, string Empleado, DateOnly Fecha, int Entradas, int Salidas,
+    double HorasTrabajadas, int LlegadasTarde, int FueraDeZona);
+
 public interface ISupervisorRepository
 {
     Task<PaginaEquipo> EquipoAsync(ConsultaEquipo consulta, RangoHistorial rango, CancellationToken ct);
@@ -35,11 +38,7 @@ public sealed class SupervisorService(ISupervisorRepository repositorio)
 
     public async Task<IReadOnlyList<ResumenEmpleado>> ReporteAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
     {
-        if (desde > hasta || hasta == DateOnly.MaxValue)
-            throw new ArgumentException("Usa un rango de fechas válido, con la fecha inicial anterior o igual a la final.");
-
-        var formato = System.Globalization.CultureInfo.InvariantCulture;
-        var rango = RangoHistorial.Interpretar(desde.ToString("yyyy-MM-dd", formato), hasta.ToString("yyyy-MM-dd", formato));
+        var rango = PeriodoReporte(desde, hasta);
         var marcas = (await repositorio.MarcasReporteAsync(rango, ct)).ToLookup(item => item.EmpleadoId, item => item.Marca);
         return (await repositorio.EmpleadosAsync(ct)).Select(empleado =>
         {
@@ -49,5 +48,38 @@ public sealed class SupervisorService(ISupervisorRepository repositorio)
             return new ResumenEmpleado(empleado.Id, empleado.Nombre, horas,
                 registro.Count(marca => marca.LlegadaTarde), registro.Count(marca => !marca.DentroGeocerca));
         }).ToArray();
+    }
+
+    public async Task<IReadOnlyList<AsistenciaDiaria>> ReporteDiarioAsync(DateOnly desde, DateOnly hasta, CancellationToken ct)
+    {
+        var rango = PeriodoReporte(desde, hasta);
+        var marcas = await repositorio.MarcasReporteAsync(rango, ct);
+        return marcas.GroupBy(item => new
+            {
+                item.EmpleadoId, item.Empleado,
+                Fecha = DateOnly.FromDateTime(Asistencia.Domain.HoraHonduras.Local(item.Marca.FechaHoraDispositivo))
+            })
+            .OrderBy(grupo => grupo.Key.Empleado, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(grupo => grupo.Key.EmpleadoId)
+            .ThenBy(grupo => grupo.Key.Fecha)
+            .Select(grupo =>
+            {
+                var registros = grupo.Select(item => item.Marca).ToArray();
+                return new AsistenciaDiaria(grupo.Key.EmpleadoId, grupo.Key.Empleado, grupo.Key.Fecha,
+                    registros.Count(marca => marca.Tipo == Asistencia.Domain.TipoMarcacion.Entrada),
+                    registros.Count(marca => marca.Tipo == Asistencia.Domain.TipoMarcacion.Salida),
+                    HistorialService.CalcularHoras(registros),
+                    registros.Count(marca => marca.LlegadaTarde),
+                    registros.Count(marca => !marca.DentroGeocerca));
+            }).ToArray();
+    }
+
+    private static RangoHistorial PeriodoReporte(DateOnly desde, DateOnly hasta)
+    {
+        if (desde > hasta || hasta == DateOnly.MaxValue)
+            throw new ArgumentException("Usa un rango de fechas válido, con la fecha inicial anterior o igual a la final.");
+
+        var formato = System.Globalization.CultureInfo.InvariantCulture;
+        return RangoHistorial.Interpretar(desde.ToString("yyyy-MM-dd", formato), hasta.ToString("yyyy-MM-dd", formato));
     }
 }

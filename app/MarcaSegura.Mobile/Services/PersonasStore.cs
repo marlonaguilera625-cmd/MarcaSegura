@@ -7,7 +7,7 @@ public sealed class PersonasStore
 {
     private readonly Lazy<Task<SQLiteAsyncConnection>> database;
 
-    public PersonasStore() : this(Path.Combine(FileSystem.AppDataDirectory, "personas.db3")) { }
+    public PersonasStore() : this(Path.Combine(FileSystem.AppDataDirectory, EnvironmentStorage.ForCurrentApi("personas.db3"))) { }
 
     internal PersonasStore(string path) => database = new(async () =>
     {

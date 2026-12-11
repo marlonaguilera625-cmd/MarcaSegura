@@ -9,7 +9,7 @@ namespace MarcaSegura.Mobile.Services;
 
 public sealed class AttendanceNotifications
 {
-    private const string Preference = "asistencia.recordatorios";
+    private static readonly string Preference = EnvironmentStorage.ForCurrentApi("asistencia.recordatorios");
 #if ANDROID
     private readonly SemaphoreSlim reminders = new(1);
     private const int EntryReminder = 1;

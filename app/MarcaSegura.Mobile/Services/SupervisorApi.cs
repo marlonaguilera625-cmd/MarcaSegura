@@ -35,5 +35,9 @@ public sealed partial class ApiClient
         SendAsync<ResumenEmpleado[]>(HttpMethod.Get,
             $"api/reportes/asistencia?desde={DateParameter(from)}&hasta={DateParameter(through)}", token);
 
+    public Task<AsistenciaDiaria[]> DailyReportAsync(string token, DateOnly from, DateOnly through) =>
+        SendAsync<AsistenciaDiaria[]>(HttpMethod.Get,
+            $"api/reportes/asistencia/detalle?desde={DateParameter(from)}&hasta={DateParameter(through)}", token);
+
     private static string DateParameter(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

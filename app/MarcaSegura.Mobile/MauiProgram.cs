@@ -4,6 +4,7 @@ using MarcaSegura.Mobile.Views;
 using CommunityToolkit.Maui;
 #if ANDROID
 using Plugin.LocalNotification;
+using Microsoft.Maui.Controls.Hosting;
 #endif
 
 namespace MarcaSegura.Mobile;
@@ -15,6 +16,7 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder().UseMauiApp<App>().UseMauiCommunityToolkit();
 #if ANDROID
         builder.UseLocalNotification();
+        builder.UseMauiMaps();
 #endif
         builder.Services.AddSingleton(SecureStorage.Default);
         builder.Services.AddSingleton(Connectivity.Current);
@@ -27,6 +29,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<AttendanceSync>();
         builder.Services.AddSingleton<AttendanceNotifications>();
         builder.Services.AddSingleton<IDeviceCapture, DeviceCapture>();
+        builder.Services.AddSingleton<IAttendanceConfirmation, AttendanceConfirmation>();
+        builder.Services.AddSingleton<IReportShare, ReportShare>();
         builder.Services.AddSingleton<Navigation>();
         builder.Services.AddSingleton<ILoginNavigation>(sp => sp.GetRequiredService<Navigation>());
         builder.Services.AddAttendanceApi();
@@ -38,6 +42,7 @@ public static class MauiProgram
         builder.Services.AddTransient<LoginPage>();
         builder.Services.AddTransient<HomePage>();
         builder.Services.AddTransient<ConfirmationPage>();
+        builder.Services.AddTransient<GeofencePage>();
         builder.Services.AddTransient<HistoryPage>();
         builder.Services.AddTransient<SupervisorModel>();
         builder.Services.AddTransient<SitesModel>();

@@ -66,6 +66,8 @@
                                 <VerticalStackLayout Grid.Column="1"><Label Text="Hasta" /><DatePicker Date="{Binding Through}" /></VerticalStackLayout>
                             </Grid>
                             <Button Text="Consultar reporte" Command="{Binding LoadCommand}" />
+                            <Button Text="Exportar CSV" ImageSource="nc_report.png" Command="{Binding ExportCommand}"
+                                    IsEnabled="{Binding CanExport}" Style="{StaticResource SecondaryButton}" />
                         </VerticalStackLayout>
                     </Border>
                 </VerticalStackLayout>

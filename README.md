@@ -116,6 +116,13 @@ Windows Debug usa por defecto `http://localhost:5073` para desarrollo. Para la v
 | Publicación documental | API de demostración con Swagger HTTP 200 por HTTPS. Huawei GLA-LX3 con el paquete instalado `1.0.0`, código 5. |
 | Evidencias actuales | Capturas de los ejecutables aprobados. Los escenarios visibles se identifican en la galería. |
 
+
+## Candidata 1.1.0 · Bono extra
+
+Trabajo independiente en la rama `feature/bono-extra`. La candidata integra mapa y geocerca en Android con alternativa local, confirmación biométrica y exportación CSV del reporte diario. El despliegue Azure requiere infraestructura habilitada y aceptación desde Android. La galería de 1.0.0 conserva su valor histórico.
+
+Consulta el [manual del bono](docs/Bono_Extra/README.md) y la [carpeta de evidencias nuevas](docs/Evidencias_Bono_Extra/).
+
 ## Documentación académica
 
 - [Enunciado Proyecto 5 de UCENM](docs/Proyecto-5-PDM2-UCENM.docx).

@@ -30,6 +30,7 @@
                                 <Label Text="{Binding LocationDiagnostic}" IsVisible="{Binding ShowLocationDiagnostic}"
                                        Style="{StaticResource SecondaryText}" />
                                 <Button Text="Actualizar ubicación" ImageSource="nc_pin.png" Command="{Binding LocateCommand}" Style="{StaticResource SecondaryButton}" />
+                                <Button Text="Mapa y geocerca" ImageSource="nc_pin.png" Command="{Binding GeofenceCommand}" />
                                 <Button Text="Ver sitio en mapa" ImageSource="nc_pin.png" Command="{Binding MapCommand}" Style="{StaticResource SecondaryButton}" />
                             </VerticalStackLayout>
                         </Border>

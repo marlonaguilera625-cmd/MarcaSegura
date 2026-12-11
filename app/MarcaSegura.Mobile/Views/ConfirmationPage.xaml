@@ -35,7 +35,8 @@
                     </VerticalStackLayout>
                 </Border>
             </views:AdaptiveColumns>
-            <Button Text="Confirmar marcación" Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasPhoto}" />
+            <Button Text="{OnPlatform Android='Confirmar con huella', Default='Confirmar marcación'}"
+                    Command="{Binding ConfirmCommand}" IsEnabled="{Binding HasPhoto}" />
             <ActivityIndicator IsRunning="{Binding IsBusy}" IsVisible="{Binding IsBusy}" />
             <Label Text="{Binding Message}" Style="{StaticResource Feedback}" SemanticProperties.Description="{Binding Message}" />
             <Button Text="Abrir ajustes" Command="{Binding SettingsCommand}" IsVisible="{Binding NeedsSettings}"

@@ -49,7 +49,8 @@ public sealed class AttendanceStore
 {
     private readonly Lazy<Task<SQLiteAsyncConnection>> database;
 
-    public AttendanceStore() : this(() => new SQLiteAsyncConnection(Path.Combine(FileSystem.AppDataDirectory, "asistencia.db3"))) { }
+    public AttendanceStore() : this(() => new SQLiteAsyncConnection(Path.Combine(
+        FileSystem.AppDataDirectory, EnvironmentStorage.ForCurrentApi("asistencia.db3")))) { }
 
     internal AttendanceStore(Func<SQLiteAsyncConnection> connect) => database = new(() => OpenAsync(connect()));
 

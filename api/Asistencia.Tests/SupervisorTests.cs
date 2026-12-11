@@ -20,9 +20,9 @@ public sealed class SupervisorTests
         {
             Marks =
             [
-                Mark(1, start.AddHours(8), TipoMarcacion.Entrada, late: true),
-                Mark(1, start.AddHours(16), TipoMarcacion.Salida, outside: true),
-                Mark(1, start.AddHours(23), TipoMarcacion.Entrada),
+                Mark(1, start.AddHours(8), TipoMarcacion.Entrada, late: true) with { Empleado = "Ana" },
+                Mark(1, start.AddHours(16), TipoMarcacion.Salida, outside: true) with { Empleado = "Ana" },
+                Mark(1, start.AddHours(23), TipoMarcacion.Entrada) with { Empleado = "Ana" },
                 Mark(1, start.AddHours(25), TipoMarcacion.Salida),
                 Mark(2, start.AddHours(9), TipoMarcacion.Entrada)
             ]
@@ -34,6 +34,32 @@ public sealed class SupervisorTests
         Assert.Equal(new ResumenEmpleado(3, "Marta", 0, 0, 0), report[2]);
         Assert.Equal(start, repository.Range!.DispositivoDesde);
         Assert.Equal(start.AddDays(2), repository.Range.DispositivoHastaExclusivo);
+    }
+
+    [Fact]
+    public async Task DailyReportCountsEntriesAndExitsWithoutPairingAcrossHondurasDates()
+    {
+        var day = new DateOnly(2026, 11, 16);
+        var start = HoraHonduras.InicioUtc(day);
+        var repository = new Repository
+        {
+            Marks =
+            [
+                Mark(1, start.AddHours(8), TipoMarcacion.Entrada, late: true) with { Empleado = "Ana" },
+                Mark(1, start.AddHours(16), TipoMarcacion.Salida, outside: true) with { Empleado = "Ana" },
+                Mark(1, start.AddHours(23), TipoMarcacion.Entrada) with { Empleado = "Ana" },
+                Mark(1, start.AddHours(25), TipoMarcacion.Salida) with { Empleado = "Ana" }
+            ]
+        };
+        var service = new SupervisorService(repository);
+        var rows = await service.ReporteDiarioAsync(day, day.AddDays(1), default);
+
+        Assert.Equal(new AsistenciaDiaria(1, "Ana", day, 2, 1, 8, 1, 1), rows[0]);
+        Assert.Equal(new AsistenciaDiaria(1, "Ana", day.AddDays(1), 0, 1, 0, 0, 0), rows[1]);
+        Assert.Equal(2, rows.Count);
+        Assert.Equal(start.AddDays(2), repository.Range!.DispositivoHastaExclusivo);
+        await Assert.ThrowsAsync<ArgumentException>(() => service.ReporteDiarioAsync(day, day.AddDays(-1), default));
+        Assert.Empty(await new SupervisorService(new Repository()).ReporteDiarioAsync(day, day, default));
     }
 
     [Fact]
